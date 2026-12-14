@@ -285,7 +285,7 @@ function openSheet(it, name) {
   };
 }
 function threadBox(it) {
-  if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)} ·
+  if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)}${it.sugg && it.sugg.auto && it.sugg.thread === it.thread ? ' <span style="color:#9a9a9a">(auto)</span>' : ""} ·
     <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a> ·
     <a href="#" data-act="short" data-id="${it.id}">shown as “${RD.label(it)}”</a>${it.draft ? ` · <a href="#" data-act="pdf" data-id="${it.id}">PDF link</a>` : ""}</div>`;
   const s = it.sugg || {};
