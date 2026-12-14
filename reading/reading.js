@@ -58,7 +58,7 @@ const RD = (() => {
       const rows = list.filter(p => !q || (p.title + " " + p.authors).toLowerCase().includes(q));
       el.querySelector(".rd-list").innerHTML = rows.length ? rows.map(p => `<div class="rd-row-wrap"><div class="rd-row">
         <span class="rd-row-t" title="${esc(p.title + (p.authors ? " — " + p.authors : "") + (p.year ? " · " + p.year : ""))}">${esc(p.title)}</span>
-        <a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div>${extra ? extra(p) : ""}</div>`).join("") : `<p class="rd-hint">No matches.</p>`;
+        ${p.now ? `<span class="rd-now">Reading now</span>` : ""}<a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div>${extra ? extra(p) : ""}</div>`).join("") : `<p class="rd-hint">No matches.</p>`;
     };
     el.querySelector("input").oninput = e => draw(e.target.value);
     draw("");

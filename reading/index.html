@@ -117,7 +117,7 @@
     RD.tabs($("#tabs"), names, tab, show);
     const m = $("#main");
     if (t === "Reading now") m.innerHTML = RD.reading(data.reading || []);
-    else if (t === "Library") RD.read(m, data.read || []);
+    else if (t === "Library") RD.read(m, (data.reading || []).map(p => Object.assign({ now: true }, p)).concat(data.read || []));
     else RD.threads(m, th);
   };
   show(tab);
