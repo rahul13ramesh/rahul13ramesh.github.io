@@ -12,11 +12,11 @@ const RD = (() => {
     const who = !ps.length ? "" : ps.length === 1 && !more ? last(ps[0]) : ps.length === 2 && !more ? last(ps[0]) + " & " + last(ps[1]) : last(ps[0]) + " et al.";
     return [who, p.year].filter(Boolean).join(", ") || p.title;
   };
-  // Chain label: the paper's short name ("RAFT", "Neocognitron"), a short title as is
+  // Chain label: the short name set on the card ("SIFT"), else the one before a colon ("RAFT", "Neocognitron"), a short title as is
   // ("Segment Anything"), else authors and year ("Hubel & Wiesel, 1968").
   const label = p => {
     const t = (p.title || "").trim(), c = t.indexOf(":"), name = c > 0 && c <= 32 ? t.slice(0, c) : t.length <= 30 ? t : "";
-    return esc(name || cite(p));
+    return esc((p.short !== "-" && p.short) || name || cite(p));
   };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
   const links = p => `<div class="rd-links">

@@ -28,7 +28,7 @@ FIND = "query { viewer { projectsV2(first: 100) { nodes { id title } } } }"
 ITEMS = ("query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) { "
          "pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt "
          "content { ... on DraftIssue { title body } ... on Issue { title body url } } "
-         + " ".join(FV(n) for n in ("Status", "Thread", "Thread order")) + " } } } } }")
+         + " ".join(FV(n) for n in ("Status", "Thread", "Thread order", "Short name")) + " } } } } }")
 
 
 def gql(query: str, **variables) -> dict:
@@ -84,6 +84,9 @@ def export(nodes: list[dict]) -> dict:
         c = n.get("content") or {}
         body = c.get("body") or (f"[link]({c['url']})" if c.get("url") else "")
         p = parse(c.get("title", ""), body)
+        short = ((n.get("Shortname") or {}).get("text") or "").strip()
+        if short and short != "-":                  # "-" = checked, no common short name
+            p["short"] = short
         thread = (n.get("Thread") or {}).get("text") or ""
         if thread:
             p["thread"], p["order"] = thread, (n.get("Threadorder") or {}).get("number") or 0

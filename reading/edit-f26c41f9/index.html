@@ -34,7 +34,7 @@
     <!-- KaTeX -->
     
 	<meta name="robots" content="noindex, nofollow">
-	<link rel="stylesheet" href="/reading/reading.css?v=20261214d">
+	<link rel="stylesheet" href="/reading/reading.css?v=20261214e">
 </head>
 
 
@@ -104,7 +104,7 @@
 </div>
 <div id="sheet"></div>
 <div class="ed-toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
-<script src="/reading/reading.js?v=20261214d"></script>
+<script src="/reading/reading.js?v=20261214e"></script>
 <script>
 // Editor: moves papers on the "Papers" board and files them into threads. Visitors can open this
 // page but cannot change anything: every change goes to GitHub with your token, kept only in
@@ -133,7 +133,7 @@ const FV = n => `${n.replace(/\W/g, "")}: fieldValueByName(name: "${n}") { ... o
 const ITEMS = `query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) {
   pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt
   content { ... on DraftIssue { id title body } ... on Issue { title body url } }
-  ${["Status", "Source", "Thread", "Thread order", "Suggested thread"].map(FV).join("\n")} } } } } }`;
+  ${["Status", "Source", "Thread", "Thread order", "Suggested thread", "Short name"].map(FV).join("\n")} } } } } }`;
 const SEL = `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input:
   {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }`;
 const TXT = `mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input:
@@ -152,7 +152,8 @@ function item(n) {
   const t = c.title || "", src = v("Source").text || "";
   const kind = t.startsWith("📚") ? "Seminal" : t.startsWith("📄") ? "Recent classic" : src === "scout" ? "Weekly pick" : "Added by hand";
   return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
-    status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg });
+    status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg,
+    short: (v("Shortname").text || "").trim() });
 }
 
 async function load() {
@@ -163,7 +164,7 @@ async function load() {
       const p = (await gql(FIND)).viewer.projectsV2.nodes.find(n => n.title === BOARD);
       if (!p) throw new Error(`No board named "${BOARD}" for this token.`);
       const f = Object.fromEntries(p.fields.nodes.filter(x => x && x.name).map(x => [x.name, x]));
-      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"]])
+      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"], ["Short name", "TEXT"]])
         if (!f[n]) f[n] = (await gql(NEWFIELD, { p: p.id, n, d })).createProjectV2Field.projectV2Field;
       P = { id: p.id, f, opt: Object.fromEntries(f.Status.options.map(o => [o.name, o.id])) };
     }
@@ -193,6 +194,14 @@ const withPdf = (body, url) => /\[pdf\]\([^)]*\)/i.test(body) ? body.replace(/\[
   : body.replace(/\s*$/, "") + `\n\n[PDF](${url})`;
 const setBody = (it, b) => { const t = it.title; Object.assign(it, RD.parse(t, b), { body: b, title: t });
   return guard(gql(BODY, { d: it.draft, b })); };
+function editShort(it) {
+  const cur = it.short === "-" ? "" : it.short, v = prompt(`Short name for the thread chain (e.g. SIFT, ViT).\nLeave empty for none.\n\n${it.title}`, cur);
+  if (v === null || v.trim() === cur) return;
+  const old = it.short; it.short = v.trim() || "-";
+  guard(gql(TXT, { p: P.id, i: it.id, f: P.f["Short name"].id, v: it.short })); render();
+  toast("Short name " + (v.trim() ? "set" : "cleared"), () => { it.short = old;
+    guard(old ? gql(TXT, { p: P.id, i: it.id, f: P.f["Short name"].id, v: old }) : gql(CLEAR, { p: P.id, i: it.id, f: P.f["Short name"].id })); render(); });
+}
 function editPdf(it) {
   const url = (prompt("PDF link for " + it.title, it.pdf) || "").trim();
   if (!url || url === it.pdf) return;
@@ -277,7 +286,8 @@ function openSheet(it, name) {
 }
 function threadBox(it) {
   if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)} ·
-    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a>${it.draft ? ` · <a href="#" data-act="pdf" data-id="${it.id}">PDF link</a>` : ""}</div>`;
+    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a> ·
+    <a href="#" data-act="short" data-id="${it.id}">shown as “${RD.label(it)}”</a>${it.draft ? ` · <a href="#" data-act="pdf" data-id="${it.id}">PDF link</a>` : ""}</div>`;
   const s = it.sugg || {};
   if (s.skip) return `<div class="ed-in" style="color:#9a9a9a">Not in a thread · <a href="#" data-act="change" data-id="${it.id}">add</a></div>`;
   if (s.thread && names().includes(s.thread)) return `<div class="ed-sugg"><i class="fa fa-code-fork" style="color:var(--blue)"></i>
@@ -331,6 +341,7 @@ $("#main").addEventListener("click", e => {
   const it = items.find(i => i.id === b.dataset.id); if (!it) return;
   const a = b.dataset.act;
   if (a === "pdf") return editPdf(it);
+  if (a === "short") return editShort(it);
   if (a === "want") move(it, ST.Queue, "Moved to Queue");
   else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
   else if (a === "start") move(it, ST.Reading, "Moved to Reading now");
