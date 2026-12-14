@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-us">
+
+  <head>
+	<link href="http://gmpg.org/xfn/11" rel="profile">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta http-equiv="content-type" content="text/html; charset=utf-8">
+
+	<!-- Enable responsiveness on mobile devices-->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+
+	<title>
+		
+            Reading editor
+		
+	</title>
+
+	<!-- CSS -->
+	<link rel="stylesheet" href="/public/css/poole.css">
+	<link rel="stylesheet" href="/public/css/syntax.css">
+	<link rel="stylesheet" href="/public/css/lanyon.css">
+	<link rel="stylesheet" href="/public/css/bootstrap.min.css">
+	<link rel="stylesheet" href="/public/css/custom.css">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=PT+Serif:400,400italic,700%7CPT+Sans:400">
+	<link href="https://fonts.googleapis.com/css?family=Roboto" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+	<!-- Favicon -->
+	<link rel="shortcut icon" href="/public/favicon.ico">
+
+	<!-- RSS -->
+	<link rel="alternate" type="application/rss+xml" title="RSS" href="/atom.xml">
+    <!-- KaTeX -->
+    
+	<meta name="robots" content="noindex, nofollow">
+	<link rel="stylesheet" href="/reading/reading.css">
+</head>
+
+
+  <body class="theme-base-0d">
+
+    <!-- Target for toggling the sidebar `.sidebar-checkbox` is for regular
+     styles, `#sidebar-checkbox` for behavior. -->
+<input type="checkbox" class="sidebar-checkbox" id="sidebar-checkbox">
+
+<!-- Toggleable sidebar -->
+<div class="sidebar .theme-base-08" id="sidebar">
+  <div class="sidebar-item">
+    <p></p>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="sidebar-nav-item" href="/">Home</a>
+
+    
+    
+	  
+    
+	  
+		  
+      
+    
+	  
+    
+	  
+		  
+          <a class="sidebar-nav-item" href="/reading/">Reading</a>
+		  
+      
+    
+	  
+    
+	  
+    
+	<div class="sidebar-nav-item">
+	<!-- <a href="https://twitter.com/RahulRam3sh" target="_blank" class="fa fa-twitter"></a> -->
+	<a href="https://scholar.google.com/citations?user=wCa6nygAAAAJ" target="_blank" class="fa fa-mortar-board"></a>
+	<a href="https://github.com/rahul13ramesh" target="_blank" class="fa fa-github-alt"></a>
+    <a href="https://rahul.page/atom.xml" class="fa fa-rss"></a>
+	</div>
+  </nav>
+</div>
+
+
+    <!-- Wrap is the content to shift when toggling the sidebar. We wrap the
+         content to avoid any CSS collisions with our real content. -->
+    <div class="wrap">
+      <div class="masthead">
+        <div class="container">
+          <h2 class="masthead-title">
+			 
+                  Rahul Ramesh
+			 
+          </h2>
+        </div>
+      </div>
+
+      <div class="container content">
+<div class="page rd">
+  <h1 class="page-title">Reading</h1>
+  <div class="rd-tabs" id="tabs"></div>
+  <div id="main"><p class="rd-hint">Loading…</p></div>
+</div>
+<div id="sheet"></div>
+<div class="ed-toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+<script src="/reading/reading.js"></script>
+<script>
+// Editor: moves papers on the "Papers" board and files them into threads. Visitors can open this
+// page but cannot change anything: every change goes to GitHub with your token, kept only in
+// this browser.
+const BOARD = "Papers", LIMIT = 3, KEY = "papers.token";
+const ST = { Inbox: "Inbox", Queue: "Want to read", Reading: "Reading", Read: "Read" };
+const TABS = ["Inbox", "Queue", "Reading now", "Library", "Threads"];
+const $ = s => document.querySelector(s), esc = RD.esc;
+let P = null, items = [], tab = (TABS.includes(localStorage.getItem("papers.edtab")) && localStorage.getItem("papers.edtab")) || "Inbox", undoFn = null, toastT;
+
+async function gql(query, variables = {}) {
+  const r = await fetch("https://api.github.com/graphql", { method: "POST",
+    headers: { Authorization: "Bearer " + localStorage.getItem(KEY), "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }) });
+  if (r.status === 401) throw new Error("GitHub refused the token (expired or revoked?).");
+  const j = await r.json();
+  if (!j.data) throw new Error((j.errors || []).map(e => e.message).join("; ") || "GitHub error " + r.status);
+  return j.data;
+}
+const FIND = `query { viewer { projectsV2(first: 100) { nodes { id title fields(first: 50) { nodes {
+  ... on ProjectV2FieldCommon { id name } ... on ProjectV2SingleSelectField { options { id name } } } } } } } }`;
+const NEWFIELD = `mutation($p: ID!, $n: String!, $d: ProjectV2CustomFieldType!) { createProjectV2Field(input:
+  {projectId: $p, dataType: $d, name: $n}) { projectV2Field { ... on ProjectV2Field { id name } } } }`;
+const FV = n => `${n.replace(/\W/g, "")}: fieldValueByName(name: "${n}") { ... on ProjectV2ItemFieldTextValue { text }
+  ... on ProjectV2ItemFieldNumberValue { number } ... on ProjectV2ItemFieldSingleSelectValue { name } }`;
+const ITEMS = `query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) {
+  pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt
+  content { ... on DraftIssue { title body } ... on Issue { title body url } }
+  ${["Status", "Source", "Thread", "Thread order", "Suggested thread"].map(FV).join("\n")} } } } } }`;
+const SEL = `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input:
+  {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }`;
+const TXT = `mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input:
+  {projectId: $p, itemId: $i, fieldId: $f, value: {text: $v}}) { projectV2Item { id } } }`;
+const NUM = `mutation($p: ID!, $i: ID!, $f: ID!, $v: Float!) { updateProjectV2ItemFieldValue(input:
+  {projectId: $p, itemId: $i, fieldId: $f, value: {number: $v}}) { projectV2Item { id } } }`;
+const CLEAR = `mutation($p: ID!, $i: ID!, $f: ID!) { clearProjectV2ItemFieldValue(input:
+  {projectId: $p, itemId: $i, fieldId: $f}) { projectV2Item { id } } }`;
+const ARCH = `mutation($p: ID!, $i: ID!) { archiveProjectV2Item(input: {projectId: $p, itemId: $i}) { item { id } } }`;
+const UNARCH = `mutation($p: ID!, $i: ID!) { unarchiveProjectV2Item(input: {projectId: $p, itemId: $i}) { item { id } } }`;
+
+function item(n) {
+  const c = n.content || {}, v = k => (n[k] || {});
+  let sugg = null; try { sugg = JSON.parse(v("Suggestedthread").text || "null"); } catch (e) {}
+  const t = c.title || "", src = v("Source").text || "";
+  const kind = t.startsWith("📚") ? "Seminal" : t.startsWith("📄") ? "Recent classic" : src === "scout" ? "Weekly pick" : "Added by hand";
+  return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, kind, updated: n.updatedAt,
+    status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg });
+}
+
+async function load() {
+  if (!localStorage.getItem(KEY)) return setup();
+  $("#main").innerHTML = '<p class="rd-hint">Loading…</p>';
+  try {
+    if (!P) {
+      const p = (await gql(FIND)).viewer.projectsV2.nodes.find(n => n.title === BOARD);
+      if (!p) throw new Error(`No board named "${BOARD}" for this token.`);
+      const f = Object.fromEntries(p.fields.nodes.filter(x => x && x.name).map(x => [x.name, x]));
+      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"]])
+        if (!f[n]) f[n] = (await gql(NEWFIELD, { p: p.id, n, d })).createProjectV2Field.projectV2Field;
+      P = { id: p.id, f, opt: Object.fromEntries(f.Status.options.map(o => [o.name, o.id])) };
+    }
+    let after = null, all = [];
+    do { const pg = (await gql(ITEMS, { id: P.id, after })).node.items;
+      all = all.concat(pg.nodes); after = pg.pageInfo.hasNextPage ? pg.pageInfo.endCursor : null; } while (after);
+    items = all.filter(n => !n.isArchived).map(item);
+    render();
+  } catch (e) { $("#main").innerHTML = `<p class="rd-err">${esc(e.message)}</p><p><a href="#" onclick="localStorage.removeItem(KEY);load();return false">Use a different token</a></p>`; }
+}
+
+function setup() {
+  $("#tabs").innerHTML = "";
+  $("#main").innerHTML = `<div class="ed-setup"><p>This page edits your <b>${BOARD}</b> board. It needs a GitHub token with the
+    <code>project</code> scope, kept only in this browser.</p>
+    <p><a href="https://github.com/settings/tokens/new?scopes=project&description=Reading%20editor" target="_blank" rel="noopener">Create one</a>
+    (classic, <code>project</code> only), then paste it here:</p>
+    <input id="tok" type="password" autocomplete="off" placeholder="ghp_…"><button class="rd-btn" id="save">Save</button></div>`;
+  $("#save").onclick = () => { const v = $("#tok").value.trim(); if (v) { localStorage.setItem(KEY, v); P = null; load(); } };
+}
+
+// ---- writes (each returns a promise; failures reload the board)
+const guard = p => p.catch(e => { toast("Not saved: " + e.message); load(); });
+const setStatus = (it, s) => { it.status = s; return guard(gql(SEL, { p: P.id, i: it.id, f: P.f.Status.id, o: P.opt[s] })); };
+const setSugg = (it, o) => { it.sugg = o; return guard(gql(TXT, { p: P.id, i: it.id, f: P.f["Suggested thread"].id, v: JSON.stringify(o) })); };
+function setThread(it, name, order) {
+  it.thread = name || ""; it.order = name ? order : null;
+  if (!name) return guard(Promise.all(["Thread", "Thread order"].map(k => gql(CLEAR, { p: P.id, i: it.id, f: P.f[k].id }))));
+  return guard(Promise.all([gql(TXT, { p: P.id, i: it.id, f: P.f.Thread.id, v: name }),
+                            gql(NUM, { p: P.id, i: it.id, f: P.f["Thread order"].id, v: order })]));
+}
+function toast(msg, undo) {
+  undoFn = undo || null; $("#toastMsg").textContent = msg; $("#undo").style.display = undo ? "" : "none";
+  $("#toast").style.display = "flex"; clearTimeout(toastT); toastT = setTimeout(() => $("#toast").style.display = "none", 6000);
+}
+$("#undo").onclick = () => { $("#toast").style.display = "none"; if (undoFn) { undoFn(); undoFn = null; render(); } };
+
+function move(it, to, msg) {
+  const from = it.status; setStatus(it, to); render();
+  toast(msg || "Moved to " + (to === ST.Queue ? "Queue" : to), () => setStatus(it, from));
+}
+function drop(it, msg) {
+  items = items.filter(x => x !== it); guard(gql(ARCH, { p: P.id, i: it.id })); render();
+  toast(msg, () => { items.push(it); guard(gql(UNARCH, { p: P.id, i: it.id })); });
+}
+
+// ---- threads
+const threads = () => RD.group(items.filter(i => i.status === ST.Read || i.status === ST.Reading));
+const names = () => threads().map(t => t.name);
+function orderAt(name, k) {   // order value for slot k (0 = first) in thread `name`
+  const ps = (threads().find(t => t.name === name) || { papers: [] }).papers.map(p => p.order ?? 0);
+  if (!ps.length) return 1;
+  if (k <= 0) return ps[0] - 1;
+  if (k >= ps.length) return ps[ps.length - 1] + 1;
+  return (ps[k - 1] + ps[k]) / 2;
+}
+function file(it, name, k) {
+  const prev = [it.thread, it.order]; setThread(it, name, orderAt(name, k)); closeSheet(); render();
+  toast("Added to " + name, () => setThread(it, prev[0], prev[1]));
+}
+function suggestedSlot(it, name) {
+  const s = it.sugg || {}, ps = (threads().find(t => t.name === name) || { papers: [] }).papers;
+  if (s.thread === name && s.after != null) { const i = ps.findIndex(p => p.title === s.after); if (i >= 0 || s.after === "") return i + 1; }
+  return ps.filter(p => (+p.year || 0) <= (+it.year || 9999)).length;
+}
+function newThread(it) {
+  const name = (prompt("Name of the new thread", "") || "").trim(); if (!name) return;
+  if (names().includes(name)) return openSheet(it, name);
+  file(it, name, 0);
+}
+function closeSheet() { $("#sheet").innerHTML = ""; }
+function openSheet(it, name) {
+  const ts = threads();
+  let html = `<div class="ed-sheet-bg" data-close></div><div class="ed-sheet"><div style="display:flex;justify-content:space-between;align-items:center">
+    <b style="font-family:'PT Sans',sans-serif">${name ? "Where in " + esc(name) + "?" : "Add to a thread"}</b>
+    <button class="rd-btn" data-close aria-label="Close"><i class="fa fa-times"></i></button></div>
+    <div class="rd-meta" style="margin-bottom:.6rem">${esc(it.title)}</div>`;
+  if (!name) {
+    html += ts.map(t => `<button class="th-row" data-pick="${esc(t.name)}"><span class="nm">${esc(t.name)}</span>
+      <span class="strip">${RD.spread(t.papers.map(p => +p.year || 2025), 1955, 2025).map(x => `<i style="left:${x.toFixed(1)}%"></i>`).join("")}</span></button>`).join("")
+      + `<div class="rd-links"><button class="rd-btn" data-new><i class="fa fa-plus"></i> New thread</button></div>`;
+  } else {
+    const ps = (ts.find(t => t.name === name) || { papers: [] }).papers.filter(p => p.id !== it.id), sug = suggestedSlot(it, name);
+    const gap = k => `<button class="ed-gap ${k === sug ? "sug" : ""}" data-slot="${k}"><i class="fa fa-plus-circle"></i>
+      ${k === sug ? "Here (suggested)" : "Here"}</button>`;
+    html += `<div class="th-line" style="padding-left:0">${gap(0)}${ps.map((p, k) => `<div class="th-stop" style="cursor:default"><span class="dot"></span>
+      <span>${esc(p.title)} <span style="color:#9a9a9a">${esc(p.year)}</span></span></div>${gap(k + 1)}`).join("")}</div>
+      <div class="rd-links"><button class="rd-btn" data-back><i class="fa fa-angle-left"></i> Other thread</button></div>`;
+  }
+  $("#sheet").innerHTML = html + "</div>";
+  $("#sheet").onclick = e => {
+    const b = e.target.closest("[data-close],[data-pick],[data-new],[data-slot],[data-back]"); if (!b) return;
+    if (b.dataset.close !== undefined) closeSheet();
+    else if (b.dataset.pick) openSheet(it, b.dataset.pick);
+    else if (b.dataset.new !== undefined) newThread(it);
+    else if (b.dataset.back !== undefined) openSheet(it);
+    else file(it, name, +b.dataset.slot);
+  };
+}
+function threadBox(it) {
+  if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)} ·
+    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a></div>`;
+  const s = it.sugg || {};
+  if (s.skip) return `<div class="ed-in" style="color:#9a9a9a">Not in a thread · <a href="#" data-act="change" data-id="${it.id}">add</a></div>`;
+  if (s.thread && names().includes(s.thread)) return `<div class="ed-sugg"><i class="fa fa-code-fork" style="color:var(--blue)"></i>
+    Suggested: <b>${esc(s.thread)}${s.after ? ", after " + esc(s.after) : ""}</b>${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}
+    <div class="rd-links"><button class="rd-btn" data-act="accept" data-id="${it.id}"><i class="fa fa-check"></i> Add</button>
+    <button class="rd-btn" data-act="change" data-id="${it.id}">Change</button></div></div>`;
+  return `<div class="ed-sugg none">${s.thread === "" ? "No thread fits well." + (s.why ? ` <span class="why">${esc(s.why)}</span>` : "") : "No suggestion yet."}
+    <div class="rd-links"><button class="rd-btn" data-act="new" data-id="${it.id}"><i class="fa fa-plus"></i> New thread</button>
+    <button class="rd-btn" data-act="change" data-id="${it.id}">Pick one</button>
+    <button class="rd-btn" data-act="skip" data-id="${it.id}">Skip</button></div></div>`;
+}
+
+// ---- views
+function render() {
+  const of = s => items.filter(i => i.status === s), reading = of(ST.Reading);
+  RD.tabs($("#tabs"), TABS, tab, t => { tab = t; localStorage.setItem("papers.edtab", t); render(); },
+    { Inbox: of(ST.Inbox).length, Queue: of(ST.Queue).length, "Reading now": reading.length + "/" + LIMIT },
+    `<span class="right"><i class="fa fa-pencil"></i> Editor</span>`);
+  const m = $("#main"), btn = (act, id, label, dis) => `<button class="rd-btn" data-act="${act}" data-id="${id}" ${dis ? "disabled" : ""}>${label}</button>`;
+  if (tab === "Inbox") {
+    const l = of(ST.Inbox);
+    m.innerHTML = l.length ? l.map(p => `<div class="rd-card"><div class="rd-meta" style="margin:0 0 3px">${esc(p.kind)}</div>
+      <div class="t" style="font-size:15px">${esc(p.title)}</div><div class="rd-meta">${RD.meta(p)}</div><div class="rd-links">
+      ${btn("want", p.id, '<i class="fa fa-bookmark-o"></i> Want to read')}${btn("skip-paper", p.id, "Skip")}
+      <a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div></div>`).join("")
+      : '<p class="rd-hint">Inbox is empty. New picks arrive each morning.</p>';
+  } else if (tab === "Queue") {
+    const full = reading.length >= LIMIT, l = of(ST.Queue);
+    m.innerHTML = `<p class="rd-hint">${full ? `Reading now is full (${LIMIT} of ${LIMIT}). Finish one to start another.` : `Reading now: ${reading.length} of ${LIMIT}.`}</p>`
+      + (l.map(p => `<div class="rd-card" style="display:flex;gap:10px;align-items:center;padding:.6rem 0"><div style="flex:1;min-width:0">
+      <div class="t" style="font-size:14px">${esc(p.title)}</div><div class="rd-meta">${RD.meta(p)}</div></div>
+      ${btn("start", p.id, '<i class="fa fa-book"></i> Start', full)}${btn("drop", p.id, '<i class="fa fa-times"></i>')}</div>`).join("") || '<p class="rd-hint">Queue is empty.</p>');
+  } else if (tab === "Reading now") {
+    m.innerHTML = RD.reading(reading, p => `<div class="rd-links" style="border-top:1px dashed #e6e6e6;padding-top:.6rem">
+      ${btn("done", p.id, '<i class="fa fa-check"></i> Done')}${btn("back", p.id, "Back to queue")}</div>`);
+  } else if (tab === "Library") {
+    RD.read(m, of(ST.Read).sort((a, b) => b.updated.localeCompare(a.updated)), threadBox);
+  } else {
+    RD.threads(m, threads(), { onRemove: (t, k) => unthread(t.papers[k]) });
+  }
+}
+function unthread(it) {
+  const prev = [it.thread, it.order]; setThread(it, "", null); render();
+  toast("Removed from " + prev[0], () => setThread(it, prev[0], prev[1]));
+}
+$("#main").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return; e.preventDefault();
+  const it = items.find(i => i.id === b.dataset.id); if (!it) return;
+  const a = b.dataset.act;
+  if (a === "want") move(it, ST.Queue, "Moved to Queue");
+  else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
+  else if (a === "start") move(it, ST.Reading);
+  else if (a === "drop") drop(it, "Removed from Queue");
+  else if (a === "done") move(it, ST.Read, "Moved to Library");
+  else if (a === "back") move(it, ST.Queue, "Back in Queue");
+  else if (a === "accept") file(it, it.sugg.thread, suggestedSlot(it, it.sugg.thread));
+  else if (a === "change") openSheet(it);
+  else if (a === "new") newThread(it);
+  else if (a === "unthread") unthread(it);
+  else if (a === "skip") { const prev = it.sugg; setSugg(it, { skip: true }); render(); toast("Left out of threads", () => setSugg(it, prev)); }
+});
+load();
+</script>
+
+      </div>
+    </div>
+
+    <label for="sidebar-checkbox" class="sidebar-toggle"></label>
+
+    <script>
+      (function(document) {
+        var toggle = document.querySelector('.sidebar-toggle');
+        var sidebar = document.querySelector('#sidebar');
+        var checkbox = document.querySelector('#sidebar-checkbox');
+
+        document.addEventListener('click', function(e) {
+          var target = e.target;
+
+          if(!checkbox.checked ||
+             sidebar.contains(target) ||
+             (target === checkbox || target === toggle)) return;
+
+          checkbox.checked = false;
+        }, false);
+      })(document);
+    </script>
+
+  </body>
+</html>
+

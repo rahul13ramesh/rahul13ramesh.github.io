@@ -66,3 +66,15 @@ a.darklink {
   display: block;
   float: right;
 }
+
+/* Home page: Email / GitHub / Scholar buttons after the bio, with a thin line above them */
+.contact { display: flex; flex-wrap: wrap; gap: 8px; clear: both; border-top: 1px solid #eee; padding-top: 1rem; margin: 1.25rem 0 0; }
+.contact .contact-btn, .container .contact a.contact-btn { display: inline-flex; align-items: center; gap: 6px;
+  font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; color: #003d75;
+  background: #fff; border: 1px solid #003d75; border-radius: 5px; padding: 4px 11px; cursor: pointer; text-decoration: none; }
+.contact .contact-btn:hover, .container .contact a.contact-btn:hover { background: #003d75; color: #fff; text-decoration: none; }
+.contact .fa { padding: 0; font-size: 14px; width: auto; border-radius: 0; }
+
+/* Home page: less space under the header (its page title is empty) */
+.page-title:empty { display: none; }
+body.home .masthead { margin-bottom: 1.5rem; }
