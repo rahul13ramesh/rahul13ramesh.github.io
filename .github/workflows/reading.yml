@@ -4,7 +4,10 @@ name: Reading page
 # rahul.page/reading/ shows. Needs the PROJECT_TOKEN secret (classic token, `project` scope).
 on:
   schedule:
-    - cron: "17 * * * *"   # hourly
+    # Twice an hour: GitHub drops many scheduled runs. Changing this list also makes GitHub
+    # register the schedule again (it never fired after this file was added).
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
 
 permissions:
