@@ -15,12 +15,12 @@
 .rd-card .t { font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--ink); }
 .rd-meta { font-size: 13px; color: var(--grey); margin-top: .25rem; line-height: 1.4; }
 .rd-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .6rem; }
-a.rd-btn, button.rd-btn { display: inline-flex; align-items: center; gap: 5px; font-family: "PT Sans", Helvetica, Arial, sans-serif;
-  font-size: 13px; color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 5px; padding: 3px 9px;
-  text-decoration: none; cursor: pointer; line-height: 1.4; }
-.theme-base-0d .container a.rd-btn, .theme-base-0d .container a.rd-btn:hover { color: #fff; }
-a.rd-btn:hover, button.rd-btn:hover { transform: translateY(-0.1em); text-decoration: none; }
-.rd-btn[disabled] { opacity: .35; cursor: default; transform: none; }
+/* Buttons: navy outline, filled navy on hover (same as the home page's Email / GitHub / Scholar). */
+a.rd-btn, button.rd-btn, .theme-base-0d .container a.rd-btn { display: inline-flex; align-items: center; gap: 5px;
+  font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13px; color: #003d75; background: #fff;
+  border: 1px solid #003d75; border-radius: 5px; padding: 3px 9px; text-decoration: none; cursor: pointer; line-height: 1.4; }
+a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { background: #003d75; color: #fff; text-decoration: none; }
+.rd-btn[disabled], .rd-btn[disabled]:hover { opacity: .35; cursor: default; background: #fff; color: #003d75; }
 
 /* Read: compact list + search */
 .rd-search { display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; border-radius: 5px; padding: 6px 10px;
