@@ -75,7 +75,7 @@ const RD = (() => {
     const draw = () => {
       const t = list[sel], p = t.papers[at] || {};
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
-        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl">${esc(q.short || short(q.title))}</span>
+        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${esc(q.title)}</span>
           ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
         </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
