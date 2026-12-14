@@ -28,6 +28,7 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .rd-search input { border: 0; outline: 0; flex: 1; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 14px; color: var(--ink); }
 .rd-row { display: flex; gap: 10px; align-items: center; padding: .5rem 0; border-bottom: 1px solid #f0f0f0; }
 .rd .rd-row-t { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-now { flex: none; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12px; color: var(--blue); }
 .rd-btn.sm, .theme-base-0d .container a.rd-btn.sm { flex: none; font-size: 12px; padding: 1px 7px; gap: 4px; }
 
 /* Threads: chain + details on top, one row per thread below */
