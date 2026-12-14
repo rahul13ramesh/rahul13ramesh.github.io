@@ -31,19 +31,19 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .rd .rd-row-t { font-size: 14px; line-height: 1.35; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-row-m { font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12px; color: var(--grey); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-now { flex: none; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12px; color: var(--blue); }
-.rd-btn.sm, .theme-base-0d .container a.rd-btn.sm { flex: none; font-size: 12px; padding: 1px 7px; gap: 4px; }
+.rd-now { color: var(--blue); }
+.rd-btn.sm, .theme-base-0d .container a.rd-btn.sm { flex: none; margin-left: auto; justify-content: center; min-width: 52px; font-size: 12px; padding: 1px 7px; gap: 4px; }
 
 /* Threads: chain + details on top, one row per thread below */
 .th-top { display: flex; margin-top: .75rem; min-height: 15rem; padding-bottom: .75rem; }
-.th-chain { flex: 0 0 52%; min-width: 0; box-sizing: border-box; padding-right: .6rem; border-right: 1px solid var(--rule); }
+.th-chain { flex: 0 0 auto; width: 13.5rem; max-width: 50%; box-sizing: border-box; padding-right: .6rem; border-right: 1px solid var(--rule); }
 .th-name { font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: .35rem; }
 .th-line { position: relative; }
 .th-line::before { content: ""; position: absolute; left: 5px; top: 14px; bottom: 14px; width: 2px; background: var(--blue); }
 .th-stop { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; background: none;
   border: 0; padding: 0; text-align: left; cursor: pointer; font-size: 13px; line-height: 1.25; color: var(--text); }
 .th-stop .dot { width: 12px; height: 12px; border-radius: 6px; box-sizing: border-box; border: 2px solid var(--blue); background: #fff; flex: none; }
-.th-stop .lbl { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.th-stop .lbl { min-width: 0; overflow-wrap: anywhere; }
 .th-stop.on { color: var(--ink); font-weight: 700; }
 .th-stop.on .dot { background: var(--blue); }
 .th-stop .x { margin-left: auto; color: #9a9a9a; padding: 0 4px; font-weight: 400; }
