@@ -66,3 +66,11 @@ a.darklink {
   display: block;
   float: right;
 }
+
+/* Email / GitHub / Scholar buttons at the top of the home page */
+.contact { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1.25rem; }
+.contact .contact-btn, .container .contact a.contact-btn { display: inline-flex; align-items: center; gap: 6px;
+  font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.4; color: #fff;
+  background: #313131; border: 1px solid #313131; border-radius: 5px; padding: 4px 11px; cursor: pointer; text-decoration: none; }
+.contact .contact-btn:hover { transform: translateY(-0.1em); text-decoration: none; color: #fff; }
+.contact .fa { padding: 0; font-size: 14px; width: auto; border-radius: 0; }
