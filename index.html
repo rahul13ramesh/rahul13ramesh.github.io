@@ -36,7 +36,7 @@
 </head>
 
 
-  <body class="theme-base-0d">
+  <body class="theme-base-0d home">
 
     <!-- Target for toggling the sidebar `.sidebar-checkbox` is for regular
      styles, `#sidebar-checkbox` for behavior. -->
@@ -97,29 +97,25 @@
       <div class="container content">
         <div class="page" >
     <h1 id="type-title" class="page-title"></h1>
-<div class="contact">
-    <button type="button" class="contact-btn" id="email-btn" aria-label="Show email address">
-        <i class="fa fa-envelope" aria-hidden="true"></i><span>Email</span></button>
-    <a class="contact-btn" href="https://github.com/rahul13ramesh" target="_blank" rel="noopener noreferrer">
-        <i class="fa fa-github-alt" aria-hidden="true"></i>GitHub</a>
-    <a class="contact-btn" href="https://scholar.google.com/citations?user=wCa6nygAAAAJ" target="_blank" rel="noopener noreferrer">
-        <i class="fa fa-mortar-board" aria-hidden="true"></i>Google Scholar</a>
+	<div class="profile-image col-sm-4"><img src="./public/imgs/profile2.jpeg" alt="Profile Image" />
+<div class="contact-icons">
+    <button type="button" id="email-btn" aria-label="Email" title="Email"><i class="fa fa-envelope" aria-hidden="true"></i></button>
+    <a href="https://github.com/rahul13ramesh" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><i class="fa fa-github-alt" aria-hidden="true"></i></a>
+    <a href="https://scholar.google.com/citations?user=wCa6nygAAAAJ" target="_blank" rel="noopener noreferrer" aria-label="Google Scholar" title="Google Scholar"><i class="fa fa-mortar-board" aria-hidden="true"></i></a>
 </div>
+<div class="contact-email" id="email-addr"></div>
 <script>
 // The address is not in the page: it is put together only when someone clicks, which keeps
-// it away from scrapers that read the HTML.
+// it away from scrapers that read the HTML. The click opens the mail app and shows the address.
 document.getElementById("email-btn").addEventListener("click", function () {
     var a = ["rlhr", "moc.elgoog"].map(function (s) { return s.split("").reverse().join(""); });
     var addr = a[0] + String.fromCharCode(64) + a[1];
-    var link = document.createElement("a");
-    link.className = "contact-btn"; link.href = "mailto:" + addr;
-    link.innerHTML = '<i class="fa fa-envelope" aria-hidden="true"></i>';
-    link.appendChild(document.createTextNode(addr));
-    this.replaceWith(link);
+    var out = document.getElementById("email-addr"), link = document.createElement("a");
+    link.href = "mailto:" + addr; link.textContent = addr;
+    out.innerHTML = ""; out.appendChild(link);
+    window.location.href = "mailto:" + addr;
 });
-</script>
-
-	<div class="profile-image col-sm-4"><img src="./public/imgs/profile2.jpeg" alt="Profile Image" /></div>
+</script></div>
 
 <p>I am an AI researcher and engineer.
 I believe in a first-principles approach to problem-solving and ground my work
