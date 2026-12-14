@@ -116,7 +116,7 @@
     tab = t; history.replaceState(null, "", "#" + encodeURIComponent(t));
     RD.tabs($("#tabs"), names, tab, show);
     const m = $("#main");
-    if (t === "Reading now") m.innerHTML = RD.reading(data.reading || []) + '<p class="rd-hint">Papers I am reading right now.</p>';
+    if (t === "Reading now") m.innerHTML = RD.reading(data.reading || []);
     else if (t === "Library") RD.read(m, data.read || []);
     else RD.threads(m, th);
   };
