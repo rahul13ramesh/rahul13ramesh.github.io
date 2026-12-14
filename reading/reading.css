@@ -1,5 +1,5 @@
 /* Reading page: Reading / Read / Threads. Matches the site (Lanyon/Poole). */
-:root { --blue: #268bd2; --ink: #313131; --text: #515151; --grey: #686868; --rule: #eee; }
+:root { --blue: #003d75; --ink: #313131; --text: #515151; --grey: #686868; --rule: #eee; }
 .rd-tabs { display: flex; gap: 1rem; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 15px;
   border-bottom: 1px solid var(--rule); margin: 0 0 .5rem; flex-wrap: wrap; }
 .rd-tabs button { background: none; border: 0; padding: .4rem 0 .5rem; color: #003d75; cursor: pointer;
@@ -48,10 +48,10 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .th-axis { display: flex; justify-content: space-between; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 10.5px;
   color: #9a9a9a; padding: 0 8px 2px 148px; border-top: 1px solid var(--rule); padding-top: .5rem; }
 .th-row { display: flex; align-items: center; width: 100%; min-height: 30px; padding: 0 8px; border: 0; border-radius: 5px;
-  background: transparent; color: #1f4f78; cursor: pointer; text-align: left; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13px; }
+  background: transparent; color: #003d75; cursor: pointer; text-align: left; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13px; }
 .th-row .nm { width: 140px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th-row .strip { position: relative; flex: 1; height: 10px; }
-.th-row .strip::before { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 1px; background: #dde9f4; }
+.th-row .strip::before { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 1px; background: #d5dfe9; }
 .th-row .strip i { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 4px; background: var(--blue); }
 .th-row.on { background: var(--blue); color: #fff; }
 .th-row.on .strip::before { background: rgba(255,255,255,.6); }
