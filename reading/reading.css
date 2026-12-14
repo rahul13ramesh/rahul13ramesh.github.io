@@ -44,6 +44,7 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
   border: 0; padding: 0; text-align: left; cursor: pointer; font-size: 13px; line-height: 1.25; color: var(--text); }
 .th-stop .dot { width: 12px; height: 12px; border-radius: 6px; box-sizing: border-box; border: 2px solid var(--blue); background: #fff; flex: none; }
 .th-stop .lbl { min-width: 0; overflow-wrap: anywhere; }
+.th-stop .yr { color: #9a9a9a; font-weight: 400; font-size: 12px; }
 .th-stop.on { color: var(--ink); font-weight: 700; }
 .th-stop.on .dot { background: var(--blue); }
 .th-stop .x { margin-left: auto; color: #9a9a9a; padding: 0 4px; font-weight: 400; }

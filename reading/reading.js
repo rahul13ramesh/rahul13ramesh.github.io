@@ -12,6 +12,13 @@ const RD = (() => {
     const who = !ps.length ? "" : ps.length === 1 && !more ? last(ps[0]) : ps.length === 2 && !more ? last(ps[0]) + " & " + last(ps[1]) : last(ps[0]) + " et al.";
     return [who, p.year].filter(Boolean).join(", ") || p.title;
   };
+  // Chain label: the paper's short name ("RAFT", "Neocognitron"), a short title as is
+  // ("Segment Anything"), else the authors ("Hubel & Wiesel"); then the year in grey.
+  const label = p => {
+    const t = (p.title || "").trim(), c = t.indexOf(":"), name = c > 0 && c <= 32 ? t.slice(0, c) : t.length <= 30 ? t : "";
+    const who = name || cite({ authors: p.authors }) || t;
+    return `${esc(who)}${p.year ? ` <span class="yr">${esc(p.year)}</span>` : ""}`;
+  };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
   const links = p => `<div class="rd-links">
     ${p.pdf ? `<a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a>` : ""}
@@ -83,7 +90,7 @@ const RD = (() => {
     const draw = () => {
       const t = list[sel], p = t.papers[at] || {};
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
-        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${esc(cite(q))}</span>
+        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${label(q)}</span>
           ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
         </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
@@ -112,6 +119,6 @@ const RD = (() => {
     el.querySelectorAll("button").forEach(b => b.onclick = () => onPick(b.dataset.n));
   }
 
-  return { esc, short, cite, meta, links, parse, spread, reading, read, threads, group, tabs };
+  return { esc, short, cite, label, meta, links, parse, spread, reading, read, threads, group, tabs };
 })();
 if (typeof module !== "undefined") module.exports = RD;
