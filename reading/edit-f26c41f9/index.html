@@ -317,7 +317,7 @@ function render() {
       ${p.draft ? btn("pdf", p.id, '<i class="fa fa-link"></i> PDF link') : ""}</div>`);
   } else if (tab === "Library") {
     RD.read(m, reading.map(p => Object.assign({}, p, { now: true })).concat(of(ST.Read).sort((a, b) => b.updated.localeCompare(a.updated))),
-      p => p.now ? "" : threadBox(p));
+      threadBox);
   } else {
     RD.threads(m, threads(), { onRemove: (t, k) => unthread(t.papers[k]) });
   }
