@@ -284,19 +284,20 @@ function render() {
     { Inbox: of(ST.Inbox).length, Queue: of(ST.Queue).length, "Reading now": reading.length + "/" + LIMIT },
     `<span class="right"><i class="fa fa-pencil"></i> Editor</span>`);
   const m = $("#main"), btn = (act, id, label, dis) => `<button class="rd-btn" data-act="${act}" data-id="${id}" ${dis ? "disabled" : ""}>${label}</button>`;
+  const full = reading.length >= LIMIT;
   if (tab === "Inbox") {
     const l = of(ST.Inbox);
     m.innerHTML = l.length ? l.map(p => `<div class="rd-card"><div class="rd-meta" style="margin:0 0 3px">${esc(p.kind)}</div>
       <div class="t" style="font-size:15px">${esc(p.title)}</div><div class="rd-meta">${RD.meta(p)}</div><div class="rd-links">
-      ${btn("want", p.id, '<i class="fa fa-bookmark-o"></i> Want to read')}${btn("skip-paper", p.id, "Skip")}
+      ${btn("want", p.id, '<i class="fa fa-bookmark-o"></i> Want to read')}${btn("start", p.id, '<i class="fa fa-book"></i> Start reading', full)}${btn("skip-paper", p.id, "Skip")}
       <a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div></div>`).join("")
       : '<p class="rd-hint">Inbox is empty. New picks arrive each morning.</p>';
   } else if (tab === "Queue") {
-    const full = reading.length >= LIMIT, l = of(ST.Queue);
+    const l = of(ST.Queue);
     m.innerHTML = `<p class="rd-hint">${full ? `Reading now is full (${LIMIT} of ${LIMIT}). Finish one to start another.` : `Reading now: ${reading.length} of ${LIMIT}.`}</p>`
       + (l.map(p => `<div class="rd-card" style="display:flex;gap:10px;align-items:center;padding:.6rem 0"><div style="flex:1;min-width:0">
       <div class="t" style="font-size:14px">${esc(p.title)}</div><div class="rd-meta">${RD.meta(p)}</div></div>
-      ${btn("start", p.id, '<i class="fa fa-book"></i> Start', full)}${btn("drop", p.id, '<i class="fa fa-times"></i>')}</div>`).join("") || '<p class="rd-hint">Queue is empty.</p>');
+      ${btn("start", p.id, '<i class="fa fa-book"></i> Start', full)}${btn("drop", p.id, '<i class="fa fa-times"></i>')}</div>`).join("") || '<p class="rd-hint">Queue is empty. Start a paper straight from the Inbox.</p>');
   } else if (tab === "Reading now") {
     m.innerHTML = RD.reading(reading, p => `<div class="rd-links" style="border-top:1px dashed #e6e6e6;padding-top:.6rem">
       ${btn("done", p.id, '<i class="fa fa-check"></i> Done')}${btn("back", p.id, "Back to queue")}</div>`);
@@ -316,7 +317,7 @@ $("#main").addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "want") move(it, ST.Queue, "Moved to Queue");
   else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
-  else if (a === "start") move(it, ST.Reading);
+  else if (a === "start") move(it, ST.Reading, "Moved to Reading now");
   else if (a === "drop") drop(it, "Removed from Queue");
   else if (a === "done") move(it, ST.Read, "Moved to Library");
   else if (a === "back") move(it, ST.Queue, "Back in Queue");
