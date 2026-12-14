@@ -4,6 +4,20 @@ const RD = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Short name for the chain: the part before a colon ("RAFT: Recurrent ..." -> "RAFT"), else the title.
   const short = t => { const h = String(t || "").split(":")[0].trim(); return h && h.length <= 32 && h !== t ? h : t; };
+  // "Hubel & Wiesel, 1968", "Lowe, 2004", "Wang et al., 2025".
+  const cite = p => {
+    const all = (p.authors || "").split(/,\s*|\s+and\s+|\s*&\s*/).map(s => s.trim()).filter(Boolean);
+    const ps = all.filter(s => !/^et al\.?$/i.test(s)), more = ps.length < all.length;
+    const last = s => /team|group|consortium|lab/i.test(s) ? s : s.split(/\s+/).pop();
+    const who = !ps.length ? "" : ps.length === 1 && !more ? last(ps[0]) : ps.length === 2 && !more ? last(ps[0]) + " & " + last(ps[1]) : last(ps[0]) + " et al.";
+    return [who, p.year].filter(Boolean).join(", ") || p.title;
+  };
+  // Chain label: the short name set on the card ("SIFT"), else the one before a colon ("RAFT", "Neocognitron"), a short title as is
+  // ("Segment Anything"), else authors and year ("Hubel & Wiesel, 1968").
+  const label = p => {
+    const t = (p.title || "").trim(), c = t.indexOf(":"), name = c > 0 && c <= 32 ? t.slice(0, c) : t.length <= 30 ? t : "";
+    return esc((p.short !== "-" && p.short) || name || cite(p));
+  };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
   const links = p => `<div class="rd-links">
     ${p.pdf ? `<a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a>` : ""}
@@ -58,8 +72,8 @@ const RD = (() => {
       const rows = list.filter(p => !q || (p.title + " " + p.authors).toLowerCase().includes(q));
       el.querySelector(".rd-list").innerHTML = rows.length ? rows.map(p => `<div class="rd-row-wrap"><div class="rd-row">
         <div class="rd-row-main"><div class="rd-row-t" title="${esc(p.title)}">${esc(p.title)}</div>
-        <div class="rd-row-m" title="${meta(p)}">${meta(p)}</div></div>
-        ${p.now ? `<span class="rd-now">Reading now</span>` : ""}<a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div>${extra ? extra(p) : ""}</div>`).join("") : `<p class="rd-hint">No matches.</p>`;
+        <div class="rd-row-m" title="${meta(p)}">${p.now ? `<span class="rd-now">Reading now</span> · ` : ""}${meta(p)}</div></div>
+        <a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div>${extra ? extra(p) : ""}</div>`).join("") : `<p class="rd-hint">No matches.</p>`;
     };
     el.querySelector("input").oninput = e => draw(e.target.value);
     draw("");
@@ -75,7 +89,7 @@ const RD = (() => {
     const draw = () => {
       const t = list[sel], p = t.papers[at] || {};
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
-        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${esc(q.title)}</span>
+        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${label(q)}</span>
           ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
         </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
@@ -104,6 +118,6 @@ const RD = (() => {
     el.querySelectorAll("button").forEach(b => b.onclick = () => onPick(b.dataset.n));
   }
 
-  return { esc, short, meta, links, parse, spread, reading, read, threads, group, tabs };
+  return { esc, short, cite, label, meta, links, parse, spread, reading, read, threads, group, tabs };
 })();
 if (typeof module !== "undefined") module.exports = RD;
