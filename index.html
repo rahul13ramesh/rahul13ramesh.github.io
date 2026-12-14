@@ -97,27 +97,6 @@
       <div class="container content">
         <div class="page" >
     <h1 id="type-title" class="page-title"></h1>
-<div class="contact">
-    <button type="button" class="contact-btn" id="email-btn" aria-label="Show email address">
-        <i class="fa fa-envelope" aria-hidden="true"></i><span>Email</span></button>
-    <a class="contact-btn" href="https://github.com/rahul13ramesh" target="_blank" rel="noopener noreferrer">
-        <i class="fa fa-github-alt" aria-hidden="true"></i>GitHub</a>
-    <a class="contact-btn" href="https://scholar.google.com/citations?user=wCa6nygAAAAJ" target="_blank" rel="noopener noreferrer">
-        <i class="fa fa-mortar-board" aria-hidden="true"></i>Google Scholar</a>
-</div>
-<script>
-// The address is not in the page: it is put together only when someone clicks, which keeps
-// it away from scrapers that read the HTML.
-document.getElementById("email-btn").addEventListener("click", function () {
-    var a = ["rlhr", "moc.elgoog"].map(function (s) { return s.split("").reverse().join(""); });
-    var addr = a[0] + String.fromCharCode(64) + a[1];
-    var link = document.createElement("a");
-    link.className = "contact-btn"; link.href = "mailto:" + addr;
-    link.innerHTML = '<i class="fa fa-envelope" aria-hidden="true"></i>';
-    link.appendChild(document.createTextNode(addr));
-    this.replaceWith(link);
-});
-</script>
 
 
 	<div class="profile-image col-sm-4"><img src="./public/imgs/profile2.jpeg" alt="Profile Image" /></div>
@@ -140,6 +119,27 @@ I also hold a Masters in Robotics from the University of Pennsylvania (2024).</p
 
 <p>Prior to that, I graduated from IIT Madras at the top of my cohort, with a Dual Degree (Bachelors and Masters) in Computer Science and a minor in Physics (2019). I was advised by <a href="https://www.cse.iitm.ac.in/~ravi/" target="_blank" rel="noopener noreferrer">Balaraman Ravindran</a> and worked on hierarchical reinforcement learning for my dual degree thesis.</p>
 
+<div class="contact">
+    <button type="button" class="contact-btn" id="email-btn" aria-label="Show email address">
+        <i class="fa fa-envelope" aria-hidden="true"></i><span>Email</span></button>
+    <a class="contact-btn" href="https://github.com/rahul13ramesh" target="_blank" rel="noopener noreferrer">
+        <i class="fa fa-github-alt" aria-hidden="true"></i>GitHub</a>
+    <a class="contact-btn" href="https://scholar.google.com/citations?user=wCa6nygAAAAJ" target="_blank" rel="noopener noreferrer">
+        <i class="fa fa-mortar-board" aria-hidden="true"></i>Google Scholar</a>
+</div>
+<script>
+// The address is not in the page: it is put together only when someone clicks, which keeps
+// it away from scrapers that read the HTML.
+document.getElementById("email-btn").addEventListener("click", function () {
+    var a = ["rlhr", "moc.elgoog"].map(function (s) { return s.split("").reverse().join(""); });
+    var addr = a[0] + String.fromCharCode(64) + a[1];
+    var link = document.createElement("a");
+    link.className = "contact-btn"; link.href = "mailto:" + addr;
+    link.innerHTML = '<i class="fa fa-envelope" aria-hidden="true"></i>';
+    link.appendChild(document.createTextNode(addr));
+    this.replaceWith(link);
+});
+</script>
 <!-- --!>
 
 <!-- I am interested in a principled data-centric view of deep learning. My research seeks to answer questions like: (1) What do "typical" learnable tasks look like? (2) How do we build optimal representations from unlabeled data? (3) How does data change over time and how should models adapt?  
