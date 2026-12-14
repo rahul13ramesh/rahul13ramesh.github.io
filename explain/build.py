@@ -125,12 +125,23 @@ def pdf_url(url: str) -> str:
     return f"https://arxiv.org/pdf/{m.group(1)}" if m else url
 
 
+MAX_BYTES = 60_000_000   # a long paper with figures is ~20 MB
+MAX_PAGES = 120
+
+
 def pdf_text(url: str) -> str:
-    r = requests.get(pdf_url(url), headers=UA, timeout=120)
-    r.raise_for_status()
-    if not r.content.startswith(b"%PDF"):
+    if not re.match(r"https?://", pdf_url(url)):
+        raise SystemExit("Give an http(s) link.")
+    with requests.get(pdf_url(url), headers=UA, timeout=120, stream=True) as r:
+        r.raise_for_status()
+        body = b""
+        for chunk in r.iter_content(1 << 20):
+            body += chunk
+            if len(body) > MAX_BYTES:
+                raise SystemExit("This PDF is over 60 MB.")
+    if not body.startswith(b"%PDF"):
         raise SystemExit(f"{url} did not return a PDF (got {r.headers.get('content-type')})")
-    pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages]
+    pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(body)).pages[:MAX_PAGES]]
     text = re.sub(r"[ \t]+", " ", "\n".join(pages))
     if len(text) < 2000:
         raise SystemExit("Could not read text from this PDF (scanned image?)")

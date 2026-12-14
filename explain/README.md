@@ -23,7 +23,7 @@ to everyone.
   `S2_API_KEY` and `NTFY_TOPIC` (optional).
 
 ## Daily limit
-At most 5 explainers a day (UTC), set by `DAILY_LIMIT` in the workflow. A `gate` job
+At most 5 explainers a day (UTC), set by `DAILY_LIMIT` in the workflow. The first step of the build job
 (`explain/gate.py`) counts today's builds before Claude runs. It takes the higher of two counts:
 runs in the Actions history, and papers built today in `index.json`. So deleting run history does
 not reset it. Past the limit the build is skipped and the page says "Daily limit reached". The

@@ -1,6 +1,8 @@
 """Daily limit for the explainer, so a leaked password cannot burn the Claude quota.
 
-Counts today's (UTC) explain jobs that actually ran, from the Actions API, and the papers
+Runs as the first step of the build job, so re-running that job (or the whole run) checks again.
+Counts today's (UTC) builds that got past this check, in every attempt of every run, from the
+Actions API, and the papers
 built today in explain/index.json (the higher count wins: deleting run history does not reset
 it). At the limit it exits 1, so the build job is skipped. The first refusal of the day sends a
 phone notification through ntfy when NTFY_TOPIC is set.
@@ -17,6 +19,8 @@ import urllib.request
 API = "https://api.github.com"
 REPO = os.environ["GITHUB_REPOSITORY"]
 ME = int(os.environ.get("GITHUB_RUN_ID", "0"))
+MY_TRY = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+STEP = "Check the daily limit"
 LIMIT = int(os.environ.get("DAILY_LIMIT") or 5)
 
 
@@ -29,18 +33,23 @@ def get(path):
 
 
 def count(today):
-    """(builds that ran today, refusals today), not counting this run."""
-    runs = get(f"/repos/{REPO}/actions/workflows/explain.yml/runs?per_page=100&created=>={today}")
+    """(builds that passed the check today, refusals today), every attempt, not this one."""
     built = refused = 0
-    for run in runs.get("workflow_runs", []):
-        if run["id"] == ME:
-            continue
-        for job in get(f"/repos/{REPO}/actions/runs/{run['id']}/jobs").get("jobs", []):
-            if job["name"] == "explain" and (job["status"] == "in_progress" or
-                                             job["conclusion"] in ("success", "failure", "timed_out")):
-                built += 1
-            if job["name"] == "gate" and job["conclusion"] == "failure":
-                refused += 1
+    for page in range(1, 11):
+        runs = get(f"/repos/{REPO}/actions/workflows/explain.yml/runs"
+                   f"?per_page=100&page={page}&created=>={today}").get("workflow_runs", [])
+        for run in runs:
+            for n in range(1, int(run.get("run_attempt") or 1) + 1):
+                if run["id"] == ME and n >= MY_TRY:
+                    continue
+                for job in get(f"/repos/{REPO}/actions/runs/{run['id']}/attempts/{n}/jobs").get("jobs", []):
+                    step = next((s for s in job.get("steps", []) if s["name"] == STEP), None)
+                    if step and step.get("conclusion") == "success":
+                        built += 1
+                    elif step and step.get("conclusion") == "failure":
+                        refused += 1
+        if len(runs) < 100:
+            break
     return built, refused
 
 

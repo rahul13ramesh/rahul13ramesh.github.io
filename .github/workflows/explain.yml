@@ -4,7 +4,7 @@ name: Explain a paper
 # subscription. Started from rahul.page/explain/#new (password protected; see explain/README.md)
 # or from Actions -> "Explain a paper" -> Run workflow.
 # Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`); S2_API_KEY is optional.
-# At most DAILY_LIMIT explainers a day (UTC); past that the gate job fails and the build is
+# At most DAILY_LIMIT explainers a day (UTC); past that the first step fails and the build is
 # skipped. The first refusal of the day notifies NTFY_TOPIC (optional secret) by phone.
 on:
   workflow_dispatch:
@@ -26,24 +26,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  gate:
+  explain:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      # First step of the same job (not a separate job), so a re-run of this job checks again.
       - name: Check the daily limit
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           URL: ${{ inputs.url }}
         run: python explain/gate.py
-
-  explain:
-    needs: gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
