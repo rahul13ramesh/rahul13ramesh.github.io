@@ -20,7 +20,15 @@ to everyone.
   Semantic Scholar, keeps the most cited references and those by authors with h-index ≥ 40,
   and asks Claude to build 1–3 threads from them.
 - Secrets in this repo: `CLAUDE_CODE_OAUTH_TOKEN` (required; same as arxiv-scout),
-  `S2_API_KEY` (optional).
+  `S2_API_KEY` and `NTFY_TOPIC` (optional).
+
+## Daily limit
+At most 5 explainers a day (UTC), set by `DAILY_LIMIT` in the workflow. A `gate` job
+(`explain/gate.py`) counts today's builds before Claude runs. It takes the higher of two counts:
+runs in the Actions history, and papers built today in `index.json`. So deleting run history does
+not reset it. Past the limit the build is skipped and the page says "Daily limit reached". The
+first refusal of the day sends a phone notification to `NTFY_TOPIC`. GitHub also emails you
+about the failed run.
 
 ## The password
 The page cannot keep a secret, so the "password" locks a GitHub token instead:

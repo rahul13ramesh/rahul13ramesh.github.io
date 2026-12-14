@@ -201,6 +201,10 @@
           return setTimeout(poll, 15000);
         }
         if (run.conclusion !== "success") {
+          const jobs = await (await gh(`/actions/runs/${run.id}/jobs`)).json().catch(() => ({}));
+          if ((jobs.jobs || []).some(j => j.name === "gate" && j.conclusion === "failure")) {
+            msg.innerHTML = `<p class="rd-err">Daily limit reached (5 papers a day). Try again tomorrow; the count resets at midnight UTC.</p>`; return;
+          }
           msg.innerHTML = `<p class="rd-err">It did not work (${esc(run.conclusion)}). <a href="${esc(run.html_url)}" target="_blank" rel="noopener">See what happened</a>.</p>`; return;
         }
         msg.innerHTML = `<p class="ex-status"><i class="fa fa-circle-o-notch fa-spin"></i> Done. Publishing to the site…</p>`;
