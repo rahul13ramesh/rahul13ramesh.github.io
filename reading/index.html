@@ -109,14 +109,15 @@
   try { data = await (await fetch("/reading/data.json", { cache: "no-cache" })).json(); }
   catch (e) { $("#main").innerHTML = '<p class="rd-err">Could not load the list.</p>'; return; }
   const th = data.threads || [];
-  const names = ["Reading", "Read"].concat(th.length ? ["Threads"] : []);
-  let tab = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "Reading";
+  const names = ["Reading now", "Library"].concat(th.length ? ["Threads"] : []);
+  const h = decodeURIComponent(location.hash.slice(1));
+  let tab = names.includes(h) ? h : "Reading now";
   const show = t => {
-    tab = t; history.replaceState(null, "", "#" + t);
+    tab = t; history.replaceState(null, "", "#" + encodeURIComponent(t));
     RD.tabs($("#tabs"), names, tab, show);
     const m = $("#main");
-    if (t === "Reading") m.innerHTML = RD.reading(data.reading || []) + '<p class="rd-hint">Papers I am reading right now.</p>';
-    else if (t === "Read") RD.read(m, data.read || []);
+    if (t === "Reading now") m.innerHTML = RD.reading(data.reading || []) + '<p class="rd-hint">Papers I am reading right now.</p>';
+    else if (t === "Library") RD.read(m, data.read || []);
     else RD.threads(m, th);
   };
   show(tab);

@@ -111,9 +111,9 @@
 // this browser.
 const BOARD = "Papers", LIMIT = 3, KEY = "papers.token";
 const ST = { Inbox: "Inbox", Queue: "Want to read", Reading: "Reading", Read: "Read" };
-const TABS = ["Inbox", "Queue", "Reading", "Read", "Threads"];
+const TABS = ["Inbox", "Queue", "Reading now", "Library", "Threads"];
 const $ = s => document.querySelector(s), esc = RD.esc;
-let P = null, items = [], tab = localStorage.getItem("papers.edtab") || "Inbox", undoFn = null, toastT;
+let P = null, items = [], tab = (TABS.includes(localStorage.getItem("papers.edtab")) && localStorage.getItem("papers.edtab")) || "Inbox", undoFn = null, toastT;
 
 async function gql(query, variables = {}) {
   const r = await fetch("https://api.github.com/graphql", { method: "POST",
@@ -281,7 +281,7 @@ function threadBox(it) {
 function render() {
   const of = s => items.filter(i => i.status === s), reading = of(ST.Reading);
   RD.tabs($("#tabs"), TABS, tab, t => { tab = t; localStorage.setItem("papers.edtab", t); render(); },
-    { Inbox: of(ST.Inbox).length, Queue: of(ST.Queue).length, Reading: reading.length + "/" + LIMIT },
+    { Inbox: of(ST.Inbox).length, Queue: of(ST.Queue).length, "Reading now": reading.length + "/" + LIMIT },
     `<span class="right"><i class="fa fa-pencil"></i> Editor</span>`);
   const m = $("#main"), btn = (act, id, label, dis) => `<button class="rd-btn" data-act="${act}" data-id="${id}" ${dis ? "disabled" : ""}>${label}</button>`;
   if (tab === "Inbox") {
@@ -293,14 +293,14 @@ function render() {
       : '<p class="rd-hint">Inbox is empty. New picks arrive each morning.</p>';
   } else if (tab === "Queue") {
     const full = reading.length >= LIMIT, l = of(ST.Queue);
-    m.innerHTML = `<p class="rd-hint">${full ? `Reading is full (${LIMIT} of ${LIMIT}). Finish one to start another.` : `Reading ${reading.length} of ${LIMIT}.`}</p>`
+    m.innerHTML = `<p class="rd-hint">${full ? `Reading now is full (${LIMIT} of ${LIMIT}). Finish one to start another.` : `Reading now: ${reading.length} of ${LIMIT}.`}</p>`
       + (l.map(p => `<div class="rd-card" style="display:flex;gap:10px;align-items:center;padding:.6rem 0"><div style="flex:1;min-width:0">
       <div class="t" style="font-size:14px">${esc(p.title)}</div><div class="rd-meta">${RD.meta(p)}</div></div>
       ${btn("start", p.id, '<i class="fa fa-book"></i> Start', full)}${btn("drop", p.id, '<i class="fa fa-times"></i>')}</div>`).join("") || '<p class="rd-hint">Queue is empty.</p>');
-  } else if (tab === "Reading") {
+  } else if (tab === "Reading now") {
     m.innerHTML = RD.reading(reading, p => `<div class="rd-links" style="border-top:1px dashed #e6e6e6;padding-top:.6rem">
       ${btn("done", p.id, '<i class="fa fa-check"></i> Done')}${btn("back", p.id, "Back to queue")}</div>`);
-  } else if (tab === "Read") {
+  } else if (tab === "Library") {
     RD.read(m, of(ST.Read).sort((a, b) => b.updated.localeCompare(a.updated)), threadBox);
   } else {
     RD.threads(m, threads(), { onRemove: (t, k) => unthread(t.papers[k]) });
@@ -318,7 +318,7 @@ $("#main").addEventListener("click", e => {
   else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
   else if (a === "start") move(it, ST.Reading);
   else if (a === "drop") drop(it, "Removed from Queue");
-  else if (a === "done") move(it, ST.Read, "Moved to Read");
+  else if (a === "done") move(it, ST.Read, "Moved to Library");
   else if (a === "back") move(it, ST.Queue, "Back in Queue");
   else if (a === "accept") file(it, it.sugg.thread, suggestedSlot(it, it.sugg.thread));
   else if (a === "change") openSheet(it);

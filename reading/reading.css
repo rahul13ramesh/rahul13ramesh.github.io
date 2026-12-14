@@ -26,9 +26,9 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .rd-search { display: flex; align-items: center; gap: 8px; border: 1px solid #ddd; border-radius: 5px; padding: 6px 10px;
   color: #9a9a9a; margin: .5rem 0; }
 .rd-search input { border: 0; outline: 0; flex: 1; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 14px; color: var(--ink); }
-.rd-row { display: flex; gap: 10px; align-items: baseline; padding: .5rem 0; border-bottom: 1px solid #f0f0f0; }
-.rd a.rd-row-t { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-row .y { font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12px; color: #9a9a9a; }
+.rd-row { display: flex; gap: 10px; align-items: center; padding: .5rem 0; border-bottom: 1px solid #f0f0f0; }
+.rd .rd-row-t { flex: 1; min-width: 0; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-btn.sm, .theme-base-0d .container a.rd-btn.sm { flex: none; font-size: 12px; padding: 1px 7px; gap: 4px; }
 
 /* Threads: chain + details on top, one row per thread below */
 .th-top { display: flex; margin-top: .75rem; min-height: 15rem; padding-bottom: .75rem; }
@@ -48,14 +48,15 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .th-axis { display: flex; justify-content: space-between; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 10.5px;
   color: #9a9a9a; padding: 0 8px 2px 148px; border-top: 1px solid var(--rule); padding-top: .5rem; }
 .th-row { display: flex; align-items: center; width: 100%; min-height: 30px; padding: 0 8px; border: 0; border-radius: 5px;
-  background: transparent; color: #003d75; cursor: pointer; text-align: left; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13px; }
+  background: transparent; color: #003d75; cursor: pointer; text-align: left; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 14px; }
 .th-row .nm { width: 140px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th-row .strip { position: relative; flex: 1; height: 10px; }
 .th-row .strip::before { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 1px; background: #d5dfe9; }
 .th-row .strip i { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 4px; background: var(--blue); }
-.th-row.on { background: var(--blue); color: #fff; }
-.th-row.on .strip::before { background: rgba(255,255,255,.6); }
-.th-row.on .strip i { background: #fff; }
+.th-row:hover { background: #f3f6fa; }
+.th-row.on { background: #e3ebf4; color: var(--blue); font-weight: 700; box-shadow: inset 3px 0 0 var(--blue); }
+.th-row.on .strip::before { background: #9fb6cd; }
+.th-row.on .strip i { width: 10px; height: 10px; top: 0; margin-left: -5px; border-radius: 5px; }
 
 /* Editor extras */
 .ed-sugg { margin-top: .5rem; padding: .45rem .6rem; background: #f6f9fc; border-radius: 6px; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12.5px; color: var(--ink); }
