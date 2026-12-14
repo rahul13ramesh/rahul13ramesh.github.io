@@ -91,9 +91,7 @@ const RD = (() => {
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
         ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${label(q)}</span>
           ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
-        </div></div><div class="th-detail">${p.current ? '<span class="th-cur">This paper</span>' : ""}<div class="t">${esc(p.title)}</div>
-        <div class="rd-meta">${meta(p)}${p.citations ? ` · ${(+p.citations).toLocaleString()} citations` : ""}</div>
-        ${p.note ? `<p class="th-note">${esc(p.note)}</p>` : ""}${links(p)}</div></div>
+        </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
         ${list.map((q, i) => { const xs = spread(q.papers.map(r => +r.year || hi), lo, hi);
           return `<button class="th-row ${i === sel ? "on" : ""}" data-t="${i}"><span class="nm">${esc(q.name)}</span>
