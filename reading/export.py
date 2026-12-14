@@ -57,7 +57,7 @@ def parse(title: str, body: str) -> dict:
     t = re.sub(r"^[^\w\"'(\[]+", "", title or "").strip()
     bold = re.search(r"\*\*\[[^\]]+\]\((https?://[^)\s]+)\)\*\*", body)
     named = lambda n: next((u for name, u in links if name.lower() == n), None)
-    pdf = (named("pdf") or (f"https://arxiv.org/pdf/{ax}" if ax else None) or (bold and bold.group(1))
+    pdf = (named("pdf") or (f"https://arxiv.org/pdf/{ax}" if ax else None) or (bold and "doi.org/" not in bold.group(1) and bold.group(1))
            or "https://www.google.com/search?q=" + urllib.parse.quote(f'"{t}" filetype:pdf'))
     code = named("code") or next((u for u in urls if re.match(r"https://github\.com/[^/]+/[^/]+", u)), "")
     hf = next((u for u in urls if re.search(r"huggingface\.co/(?!papers)", u)), "")

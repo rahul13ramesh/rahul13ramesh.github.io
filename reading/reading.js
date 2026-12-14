@@ -19,7 +19,7 @@ const RD = (() => {
     const t = (title || "").replace(/^[^\p{L}\p{N}"'(\[]+/u, "").trim();
     const bold = (body.match(/\*\*\[[^\]]+\]\((https?:\/\/[^)\s]+)\)\*\*/) || [])[1];
     const named = n => (ls.find(l => l.name.toLowerCase() === n) || {}).url;
-    const pdf = named("pdf") || (ax ? `https://arxiv.org/pdf/${ax}` : "") || bold ||
+    const pdf = named("pdf") || (ax ? `https://arxiv.org/pdf/${ax}` : "") || (bold && !/doi\.org\//.test(bold) ? bold : "") ||
       "https://www.google.com/search?q=" + encodeURIComponent(`"${t}" filetype:pdf`);
     const code = named("code") || urls.find(u => /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(u)) || "";
     const hf = urls.find(u => /huggingface\.co\/(?!papers)/.test(u)) || "";
