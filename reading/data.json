@@ -6,7 +6,9 @@
    "year": "1968",
    "pdf": "https://www.cns.nyu.edu/~tony/vns/readings/hubel-wiesel-1968.pdf",
    "code": "",
-   "hf": ""
+   "hf": "",
+   "thread": "Biological vision",
+   "order": 1.0
   },
   {
    "title": "Distinctive Image Features from Scale-Invariant Keypoints",
@@ -14,9 +16,38 @@
    "year": "2004",
    "pdf": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
    "code": "",
-   "hf": ""
+   "hf": "",
+   "thread": "Visual representations",
+   "order": 1.0
   }
  ],
  "read": [],
- "threads": []
+ "threads": [
+  {
+   "name": "Biological vision",
+   "papers": [
+    {
+     "title": "Receptive fields and functional architecture of monkey striate cortex",
+     "authors": "D. Hubel, T. Wiesel",
+     "year": "1968",
+     "pdf": "https://www.cns.nyu.edu/~tony/vns/readings/hubel-wiesel-1968.pdf",
+     "code": "",
+     "hf": ""
+    }
+   ]
+  },
+  {
+   "name": "Visual representations",
+   "papers": [
+    {
+     "title": "Distinctive Image Features from Scale-Invariant Keypoints",
+     "authors": "D. Lowe",
+     "year": "2004",
+     "pdf": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
+     "code": "",
+     "hf": ""
+    }
+   ]
+  }
+ ]
 }
