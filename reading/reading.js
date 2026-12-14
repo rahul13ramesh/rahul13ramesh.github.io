@@ -13,11 +13,10 @@ const RD = (() => {
     return [who, p.year].filter(Boolean).join(", ") || p.title;
   };
   // Chain label: the paper's short name ("RAFT", "Neocognitron"), a short title as is
-  // ("Segment Anything"), else the authors ("Hubel & Wiesel"); then the year in grey.
+  // ("Segment Anything"), else authors and year ("Hubel & Wiesel, 1968").
   const label = p => {
     const t = (p.title || "").trim(), c = t.indexOf(":"), name = c > 0 && c <= 32 ? t.slice(0, c) : t.length <= 30 ? t : "";
-    const who = name || cite({ authors: p.authors }) || t;
-    return `${esc(who)}${p.year ? ` <span class="yr">${esc(p.year)}</span>` : ""}`;
+    return esc(name || cite(p));
   };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
   const links = p => `<div class="rd-links">
