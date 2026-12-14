@@ -2,6 +2,8 @@
 // A paper: {id?, title, authors, year, pdf, code, hf, thread, order}.
 const RD = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Short name for the chain: the part before a colon ("RAFT: Recurrent ..." -> "RAFT"), else the title.
+  const short = t => { const h = String(t || "").split(":")[0].trim(); return h && h.length <= 32 && h !== t ? h : t; };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
   const links = p => `<div class="rd-links">
     ${p.pdf ? `<a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a>` : ""}
@@ -72,7 +74,7 @@ const RD = (() => {
     const draw = () => {
       const t = list[sel], p = t.papers[at] || {};
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
-        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span>${esc(q.short || q.title)}</span>
+        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl">${esc(q.short || short(q.title))}</span>
           ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
         </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
@@ -101,6 +103,6 @@ const RD = (() => {
     el.querySelectorAll("button").forEach(b => b.onclick = () => onPick(b.dataset.n));
   }
 
-  return { esc, meta, links, parse, spread, reading, read, threads, group, tabs };
+  return { esc, short, meta, links, parse, spread, reading, read, threads, group, tabs };
 })();
 if (typeof module !== "undefined") module.exports = RD;
