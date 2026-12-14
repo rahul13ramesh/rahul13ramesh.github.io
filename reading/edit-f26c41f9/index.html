@@ -132,7 +132,7 @@ const FV = n => `${n.replace(/\W/g, "")}: fieldValueByName(name: "${n}") { ... o
   ... on ProjectV2ItemFieldNumberValue { number } ... on ProjectV2ItemFieldSingleSelectValue { name } }`;
 const ITEMS = `query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) {
   pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt
-  content { ... on DraftIssue { title body } ... on Issue { title body url } }
+  content { ... on DraftIssue { id title body } ... on Issue { title body url } }
   ${["Status", "Source", "Thread", "Thread order", "Suggested thread"].map(FV).join("\n")} } } } } }`;
 const SEL = `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input:
   {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }`;
@@ -143,6 +143,7 @@ const NUM = `mutation($p: ID!, $i: ID!, $f: ID!, $v: Float!) { updateProjectV2It
 const CLEAR = `mutation($p: ID!, $i: ID!, $f: ID!) { clearProjectV2ItemFieldValue(input:
   {projectId: $p, itemId: $i, fieldId: $f}) { projectV2Item { id } } }`;
 const ARCH = `mutation($p: ID!, $i: ID!) { archiveProjectV2Item(input: {projectId: $p, itemId: $i}) { item { id } } }`;
+const BODY = `mutation($d: ID!, $b: String!) { updateProjectV2DraftIssue(input: {draftIssueId: $d, body: $b}) { draftIssue { id } } }`;
 const UNARCH = `mutation($p: ID!, $i: ID!) { unarchiveProjectV2Item(input: {projectId: $p, itemId: $i}) { item { id } } }`;
 
 function item(n) {
@@ -150,7 +151,7 @@ function item(n) {
   let sugg = null; try { sugg = JSON.parse(v("Suggestedthread").text || "null"); } catch (e) {}
   const t = c.title || "", src = v("Source").text || "";
   const kind = t.startsWith("📚") ? "Seminal" : t.startsWith("📄") ? "Recent classic" : src === "scout" ? "Weekly pick" : "Added by hand";
-  return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, kind, updated: n.updatedAt,
+  return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
     status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg });
 }
 
@@ -187,6 +188,18 @@ function setup() {
 // ---- writes (each returns a promise; failures reload the board)
 const guard = p => p.catch(e => { toast("Not saved: " + e.message); load(); });
 const setStatus = (it, s) => { it.status = s; return guard(gql(SEL, { p: P.id, i: it.id, f: P.f.Status.id, o: P.opt[s] })); };
+// Card text with its [PDF](...) link set to url (added on a line of its own if missing).
+const withPdf = (body, url) => /\[pdf\]\([^)]*\)/i.test(body) ? body.replace(/\[pdf\]\([^)]*\)/i, `[PDF](${url})`)
+  : body.replace(/\s*$/, "") + `\n\n[PDF](${url})`;
+const setBody = (it, b) => { const t = it.title; Object.assign(it, RD.parse(t, b), { body: b, title: t });
+  return guard(gql(BODY, { d: it.draft, b })); };
+function editPdf(it) {
+  const url = (prompt("PDF link for " + it.title, it.pdf) || "").trim();
+  if (!url || url === it.pdf) return;
+  if (!/^https?:\/\/\S+$/.test(url)) return toast("That doesn't look like a link.");
+  const old = it.body; setBody(it, withPdf(old, url)); render();
+  toast("PDF link changed", () => { setBody(it, old); render(); });
+}
 const setSugg = (it, o) => { it.sugg = o; return guard(gql(TXT, { p: P.id, i: it.id, f: P.f["Suggested thread"].id, v: JSON.stringify(o) })); };
 function setThread(it, name, order) {
   it.thread = name || ""; it.order = name ? order : null;
@@ -264,7 +277,7 @@ function openSheet(it, name) {
 }
 function threadBox(it) {
   if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)} ·
-    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a></div>`;
+    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a>${it.draft ? ` · <a href="#" data-act="pdf" data-id="${it.id}">PDF link</a>` : ""}</div>`;
   const s = it.sugg || {};
   if (s.skip) return `<div class="ed-in" style="color:#9a9a9a">Not in a thread · <a href="#" data-act="change" data-id="${it.id}">add</a></div>`;
   if (s.thread && names().includes(s.thread)) return `<div class="ed-sugg"><i class="fa fa-code-fork" style="color:var(--blue)"></i>
@@ -300,7 +313,8 @@ function render() {
       ${btn("start", p.id, '<i class="fa fa-book"></i> Start', full)}${btn("drop", p.id, '<i class="fa fa-times"></i>')}</div>`).join("") || '<p class="rd-hint">Queue is empty. Start a paper straight from the Inbox.</p>');
   } else if (tab === "Reading now") {
     m.innerHTML = RD.reading(reading, p => `<div class="rd-links" style="border-top:1px dashed #e6e6e6;padding-top:.6rem">
-      ${btn("done", p.id, '<i class="fa fa-check"></i> Done')}${btn("back", p.id, "Back to queue")}</div>`);
+      ${btn("done", p.id, '<i class="fa fa-check"></i> Done')}${btn("back", p.id, "Back to queue")}
+      ${p.draft ? btn("pdf", p.id, '<i class="fa fa-link"></i> PDF link') : ""}</div>`);
   } else if (tab === "Library") {
     RD.read(m, of(ST.Read).sort((a, b) => b.updated.localeCompare(a.updated)), threadBox);
   } else {
@@ -315,6 +329,7 @@ $("#main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return; e.preventDefault();
   const it = items.find(i => i.id === b.dataset.id); if (!it) return;
   const a = b.dataset.act;
+  if (a === "pdf") return editPdf(it);
   if (a === "want") move(it, ST.Queue, "Moved to Queue");
   else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
   else if (a === "start") move(it, ST.Reading, "Moved to Reading now");
