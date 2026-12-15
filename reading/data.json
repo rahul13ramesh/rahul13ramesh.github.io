@@ -17,6 +17,7 @@
    "pdf": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
    "code": "",
    "hf": "",
+   "short": "SIFT",
    "thread": "Visual representations",
    "order": 1.0
   }
@@ -45,7 +46,8 @@
      "year": "2004",
      "pdf": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
      "code": "",
-     "hf": ""
+     "hf": "",
+     "short": "SIFT"
     }
    ]
   }
