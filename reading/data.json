@@ -20,6 +20,16 @@
    "short": "SIFT",
    "thread": "Visual representations",
    "order": 1.0
+  },
+  {
+   "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
+   "authors": "B. Olshausen, D. Field",
+   "year": "1996",
+   "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
+   "code": "",
+   "hf": "",
+   "thread": "Visual representations",
+   "order": 0
   }
  ],
  "read": [],
@@ -40,6 +50,14 @@
   {
    "name": "Visual representations",
    "papers": [
+    {
+     "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
+     "authors": "B. Olshausen, D. Field",
+     "year": "1996",
+     "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
+     "code": "",
+     "hf": ""
+    },
     {
      "title": "Distinctive Image Features from Scale-Invariant Keypoints",
      "authors": "D. Lowe",
