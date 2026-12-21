@@ -7,6 +7,7 @@
    "pdf": "https://www.cns.nyu.edu/~tony/vns/readings/hubel-wiesel-1968.pdf",
    "code": "",
    "hf": "",
+   "summary": "Showed orientation-selective simple and complex cells and ocular dominance columns in monkey visual cortex, grounding hierarchical models of vision.",
    "thread": "Biological vision",
    "order": 1.0
   },
@@ -18,16 +19,18 @@
    "code": "",
    "hf": "",
    "short": "SIFT",
+   "summary": "Introduced SIFT, scale- and rotation-invariant keypoints with gradient-histogram descriptors that became a standard tool for feature matching.",
    "thread": "Image matching",
    "order": 1.0
   },
   {
    "title": "Possible Principles Underlying the Transformations of Sensory Messages",
    "authors": "H. Barlow",
-   "year": "",
+   "year": "2012",
    "pdf": "https://gwern.net/doc/psychology/neuroscience/1961-barlow.pdf",
    "code": "",
    "hf": "",
+   "summary": "Proposed that sensory systems recode inputs to reduce statistical redundancy, the efficient-coding hypothesis behind later image-statistics work.",
    "thread": "Efficient coding",
    "order": 1.0
   }
@@ -40,6 +43,7 @@
    "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
    "code": "",
    "hf": "",
+   "summary": "Sparse coding of natural images yields V1-like oriented, localized, bandpass filters, grounding the efficient-coding account of early vision.",
    "thread": "Efficient coding",
    "order": 2.0
   }
@@ -54,7 +58,8 @@
      "year": "1968",
      "pdf": "https://www.cns.nyu.edu/~tony/vns/readings/hubel-wiesel-1968.pdf",
      "code": "",
-     "hf": ""
+     "hf": "",
+     "summary": "Showed orientation-selective simple and complex cells and ocular dominance columns in monkey visual cortex, grounding hierarchical models of vision."
     }
    ]
   },
@@ -64,10 +69,11 @@
     {
      "title": "Possible Principles Underlying the Transformations of Sensory Messages",
      "authors": "H. Barlow",
-     "year": "",
+     "year": "2012",
      "pdf": "https://gwern.net/doc/psychology/neuroscience/1961-barlow.pdf",
      "code": "",
-     "hf": ""
+     "hf": "",
+     "summary": "Proposed that sensory systems recode inputs to reduce statistical redundancy, the efficient-coding hypothesis behind later image-statistics work."
     },
     {
      "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
@@ -75,7 +81,8 @@
      "year": "1996",
      "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
      "code": "",
-     "hf": ""
+     "hf": "",
+     "summary": "Sparse coding of natural images yields V1-like oriented, localized, bandpass filters, grounding the efficient-coding account of early vision."
     }
    ]
   },
@@ -89,7 +96,8 @@
      "pdf": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
      "code": "",
      "hf": "",
-     "short": "SIFT"
+     "short": "SIFT",
+     "summary": "Introduced SIFT, scale- and rotation-invariant keypoints with gradient-histogram descriptors that became a standard tool for feature matching."
     }
    ]
   }
