@@ -18,9 +18,21 @@
    "code": "",
    "hf": "",
    "short": "SIFT",
-   "thread": "Visual representations",
+   "thread": "Image matching",
    "order": 1.0
   },
+  {
+   "title": "Possible Principles Underlying the Transformations of Sensory Messages",
+   "authors": "H. Barlow",
+   "year": "",
+   "pdf": "https://gwern.net/doc/psychology/neuroscience/1961-barlow.pdf",
+   "code": "",
+   "hf": "",
+   "thread": "Efficient coding",
+   "order": 1.0
+  }
+ ],
+ "read": [
   {
    "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
    "authors": "B. Olshausen, D. Field",
@@ -28,11 +40,10 @@
    "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
    "code": "",
    "hf": "",
-   "thread": "Visual representations",
-   "order": 0
+   "thread": "Efficient coding",
+   "order": 2.0
   }
  ],
- "read": [],
  "threads": [
   {
    "name": "Biological vision",
@@ -48,8 +59,16 @@
    ]
   },
   {
-   "name": "Visual representations",
+   "name": "Efficient coding",
    "papers": [
+    {
+     "title": "Possible Principles Underlying the Transformations of Sensory Messages",
+     "authors": "H. Barlow",
+     "year": "",
+     "pdf": "https://gwern.net/doc/psychology/neuroscience/1961-barlow.pdf",
+     "code": "",
+     "hf": ""
+    },
     {
      "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
      "authors": "B. Olshausen, D. Field",
@@ -57,7 +76,12 @@
      "pdf": "https://www.snn.ru.nl/~bertk/comp_neurosci/olshausen_field_nature_1996.pdf",
      "code": "",
      "hf": ""
-    },
+    }
+   ]
+  },
+  {
+   "name": "Image matching",
+   "papers": [
     {
      "title": "Distinctive Image Features from Scale-Invariant Keypoints",
      "authors": "D. Lowe",
