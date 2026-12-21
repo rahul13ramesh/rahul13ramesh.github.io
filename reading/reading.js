@@ -1,5 +1,5 @@
 // Shared by the public Reading page and the editor page.
-// A paper: {id?, title, authors, year, pdf, code, hf, thread, order}.
+// A paper: {id?, title, authors, year, pdf, code, hf, thread, order, short, summary}.
 const RD = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Short name for the chain: the part before a colon ("RAFT: Recurrent ..." -> "RAFT"), else the title.
@@ -19,10 +19,10 @@ const RD = (() => {
     return esc((p.short !== "-" && p.short) || name || cite(p));
   };
   const meta = p => [p.authors, p.year].filter(Boolean).map(esc).join(" · ");
-  const links = p => `<div class="rd-links">
+  const links = (p, more = "") => `<div class="rd-links">
     ${p.pdf ? `<a class="rd-btn" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a>` : ""}
     ${p.code ? `<a class="rd-btn" href="${esc(p.code)}" target="_blank" rel="noopener"><i class="fa fa-github-alt"></i>Code</a>` : ""}
-    ${p.hf ? `<a class="rd-btn" href="${esc(p.hf)}" target="_blank" rel="noopener"><i class="fa fa-cube"></i>Model</a>` : ""}</div>`;
+    ${p.hf ? `<a class="rd-btn" href="${esc(p.hf)}" target="_blank" rel="noopener"><i class="fa fa-cube"></i>Model</a>` : ""}${more}</div>`;
 
   // Card text -> paper fields. Same rules as reading/export.py.
   function parse(title, body) {
@@ -72,8 +72,8 @@ const RD = (() => {
       const rows = list.filter(p => !q || (p.title + " " + p.authors).toLowerCase().includes(q));
       el.querySelector(".rd-list").innerHTML = rows.length ? rows.map(p => `<div class="rd-row-wrap"><div class="rd-row">
         <div class="rd-row-main"><div class="rd-row-t" title="${esc(p.title)}">${esc(p.title)}</div>
-        <div class="rd-row-m" title="${meta(p)}">${p.now ? `<span class="rd-now">Reading now</span> · ` : ""}${meta(p)}</div></div>
-        <a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div>${extra ? extra(p) : ""}</div>`).join("") : `<p class="rd-hint">No matches.</p>`;
+        <div class="rd-row-m" title="${meta(p)}">${p.now ? `<span class="rd-now">Reading now</span> · ` : ""}${meta(p)}</div></div>${extra ? extra(p) : ""}
+        <a class="rd-btn sm" href="${esc(p.pdf)}" target="_blank" rel="noopener"><i class="fa fa-file-pdf-o"></i>PDF</a></div></div>`).join("") : `<p class="rd-hint">No matches.</p>`;
     };
     el.querySelector("input").oninput = e => draw(e.target.value);
     draw("");
@@ -85,21 +85,21 @@ const RD = (() => {
     const ys = list.flatMap(t => t.papers.map(p => +p.year).filter(Boolean));
     const lo = Math.min(1955, Math.floor(Math.min(...ys) / 5) * 5), hi = Math.max(2025, new Date().getFullYear());
     const mid = Math.round((lo + hi) / 2);
-    let sel = Math.min(opts.sel || 0, list.length - 1), at = list[sel].papers.length - 1;
+    // opts.show: id of the paper to open on (the editor, after a change).
+    let sel = Math.max(0, list.findIndex(t => t.papers.some(p => p.id && p.id === opts.show)));
+    let at = list[sel].papers.findIndex(p => p.id && p.id === opts.show);
+    if (at < 0) at = list[sel].papers.length - 1;
     const draw = () => {
       const t = list[sel], p = t.papers[at] || {};
       el.innerHTML = `<div class="th-top"><div class="th-chain"><div class="th-name">${esc(t.name)}</div><div class="th-line">
-        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${label(q)}</span>
-          ${opts.onRemove ? `<span class="x" data-x="${i}" title="Remove from thread">×</span>` : ""}</button>`).join("")}
-        </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>${links(p)}</div></div>
+        ${t.papers.map((q, i) => `<button class="th-stop ${i === at ? "on" : ""}" data-i="${i}"><span class="dot"></span><span class="lbl" title="${esc(q.title)}">${label(q)}</span></button>`).join("")}
+        </div></div><div class="th-detail"><div class="t">${esc(p.title)}</div><div class="rd-meta">${meta(p)}</div>
+        ${p.summary && p.summary !== "-" ? `<div class="th-sum">${esc(p.summary)}</div>` : ""}${links(p, opts.extra ? opts.extra(p) : "")}</div></div>
         <div class="th-axis"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div>
         ${list.map((q, i) => { const xs = spread(q.papers.map(r => +r.year || hi), lo, hi);
           return `<button class="th-row ${i === sel ? "on" : ""}" data-t="${i}"><span class="nm">${esc(q.name)}</span>
             <span class="strip">${xs.map(x => `<i style="left:${x.toFixed(1)}%"></i>`).join("")}</span></button>`; }).join("")}`;
-      el.querySelectorAll(".th-stop").forEach(b => b.onclick = e => {
-        const x = e.target.closest("[data-x]");
-        if (x && opts.onRemove) { e.stopPropagation(); opts.onRemove(list[sel], +x.dataset.x); return; }
-        at = +b.dataset.i; draw(); });
+      el.querySelectorAll(".th-stop").forEach(b => b.onclick = () => { at = +b.dataset.i; draw(); });
       el.querySelectorAll(".th-row").forEach(b => b.onclick = () => { sel = +b.dataset.t; at = list[sel].papers.length - 1; draw(); });
     };
     draw();
