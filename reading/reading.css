@@ -47,10 +47,10 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .th-stop .yr { color: #9a9a9a; font-weight: 400; font-size: 12px; }
 .th-stop.on { color: var(--ink); font-weight: 700; }
 .th-stop.on .dot { background: var(--blue); }
-.th-stop .x { margin-left: auto; color: #9a9a9a; padding: 0 4px; font-weight: 400; }
 .th-detail { flex: 1; min-width: 0; padding-left: .9rem; }
 .th-stop { padding: 3px 0; }
 .th-detail .t { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.th-sum { font-size: 14px; line-height: 1.45; color: var(--text); margin-top: .5rem; }
 .th-axis { display: flex; justify-content: space-between; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 10.5px;
   color: #9a9a9a; padding: 0 8px 2px 148px; border-top: 1px solid var(--rule); padding-top: .5rem; }
 .th-row { display: flex; align-items: center; width: 100%; min-height: 30px; padding: 0 8px; border: 0; border-radius: 5px;
@@ -65,22 +65,27 @@ a.rd-btn:hover, button.rd-btn:hover, .theme-base-0d .container a.rd-btn:hover { 
 .th-row.on .strip i { width: 10px; height: 10px; top: 0; margin-left: -5px; border-radius: 5px; }
 
 /* Editor extras */
-.ed-sugg { margin-top: .5rem; padding: .45rem .6rem; background: #f6f9fc; border-radius: 6px; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12.5px; color: var(--ink); }
-.ed-sugg.none { background: #f7f7f7; color: var(--grey); }
-.ed-sugg .why { font-size: 11.5px; color: var(--grey); }
-.ed-in { font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12px; color: var(--blue); margin-top: 3px; }
 .ed-sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 20; }
-.ed-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80vh; overflow-y: auto; background: #fff; z-index: 21;
-  border-radius: 14px 14px 0 0; padding: 14px 16px 24px; max-width: 42rem; margin: 0 auto; }
-.ed-gap { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; border: 0; background: none; padding: 0;
-  cursor: pointer; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 12.5px; color: #9a9a9a; position: relative; }
-.ed-gap.sug { color: var(--blue); }
+.rd-btn.ed-th { max-width: 40%; }
+.ed-th span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-box { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); max-width: 26rem; max-height: 90vh;
+  overflow-y: auto; box-sizing: border-box; background: #fff; z-index: 21; border-radius: 8px; padding: 16px;
+  font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13px; color: var(--grey); }
+.ed-box-t { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--ink); margin-bottom: .75rem; }
+.ed-box label { display: block; margin: 0 0 .7rem; font-weight: 400; }
+.ed-box label[hidden] { display: none; }
+.ed-box input, .ed-box select, .ed-box textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px;
+  border: 1px solid #ddd; border-radius: 5px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; resize: vertical; }
+.ed-box input:focus, .ed-box select:focus, .ed-box textarea:focus { outline: 2px solid #9fb6cd; outline-offset: 0; }
+.ed-why { margin: -.4rem 0 .7rem; font-size: 12px; }
+.ed-box-b { display: flex; justify-content: flex-end; gap: 8px; }
+.ed-box button.main { background: #003d75; color: #fff; }
 .ed-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; background: var(--ink); color: #fff; border-radius: 8px;
   padding: 10px 14px; display: none; gap: 16px; align-items: center; font-family: "PT Sans", Helvetica, Arial, sans-serif; font-size: 13.5px; z-index: 30; }
 .ed-toast button { border: 0; background: none; color: #9cc6ea; font-weight: 700; cursor: pointer; font: inherit; }
 .ed-setup input { width: 100%; padding: 6px 8px; margin: .5rem 0; border: 1px solid #ddd; border-radius: 5px; }
 
 /* The site gives every .fa 20px padding and 30px size (for its social icons); undo that here. */
-.rd .fa, .ed-sheet .fa, .ed-toast .fa { padding: 0; font-size: inherit; width: auto; border-radius: 0; }
-.rd .fa:hover, .ed-sheet .fa:hover { opacity: 1; }
+.rd .fa, .ed-box .fa, .ed-toast .fa { padding: 0; font-size: inherit; width: auto; border-radius: 0; }
+.rd .fa:hover, .ed-box .fa:hover { opacity: 1; }
 .rd-search .fa { font-size: 14px; }

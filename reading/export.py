@@ -1,7 +1,7 @@
 """Write reading/data.json from the "Papers" reading board (GitHub Projects).
 
-Only cards in Reading and Read are exported: title, authors, year and links, plus the thread
-each one is filed in. Nothing from the Inbox or Want to read, and no scores or notes.
+Only cards in Reading and Read are exported: title, authors, year, links and one-line
+summary, plus the thread each one is filed in. Nothing from the Inbox or Want to read, and no scores or notes.
 
 Needs PROJECT_TOKEN: a classic GitHub token with the `project` scope (the same token
 arxiv-scout uses). Run by .github/workflows/reading.yml; standard library only.
@@ -28,7 +28,7 @@ FIND = "query { viewer { projectsV2(first: 100) { nodes { id title } } } }"
 ITEMS = ("query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) { "
          "pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt "
          "content { ... on DraftIssue { title body } ... on Issue { title body url } } "
-         + " ".join(FV(n) for n in ("Status", "Thread", "Thread order", "Short name")) + " } } } } }")
+         + " ".join(FV(n) for n in ("Status", "Thread", "Thread order", "Short name", "Summary", "Year")) + " } } } } }")
 
 
 def gql(query: str, **variables) -> dict:
@@ -87,6 +87,12 @@ def export(nodes: list[dict]) -> dict:
         short = ((n.get("Shortname") or {}).get("text") or "").strip()
         if short and short != "-":                  # "-" = checked, no common short name
             p["short"] = short
+        year = ((n.get("Year") or {}).get("text") or "").strip()
+        if re.fullmatch(r"\d{4}", year):           # set by hand or looked up: wins over the card text
+            p["year"] = year
+        summary = ((n.get("Summary") or {}).get("text") or "").strip()
+        if summary and summary != "-":
+            p["summary"] = summary
         thread = (n.get("Thread") or {}).get("text") or ""
         if thread:
             p["thread"], p["order"] = thread, (n.get("Threadorder") or {}).get("number") or 0

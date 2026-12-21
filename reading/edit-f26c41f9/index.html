@@ -34,7 +34,7 @@
     <!-- KaTeX -->
     
 	<meta name="robots" content="noindex, nofollow">
-	<link rel="stylesheet" href="/reading/reading.css?v=20261214e">
+	<link rel="stylesheet" href="/reading/reading.css?v=20261221a">
 </head>
 
 
@@ -104,7 +104,7 @@
 </div>
 <div id="sheet"></div>
 <div class="ed-toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
-<script src="/reading/reading.js?v=20261214e"></script>
+<script src="/reading/reading.js?v=20261221a"></script>
 <script>
 // Editor: moves papers on the "Papers" board and files them into threads. Visitors can open this
 // page but cannot change anything: every change goes to GitHub with your token, kept only in
@@ -133,7 +133,7 @@ const FV = n => `${n.replace(/\W/g, "")}: fieldValueByName(name: "${n}") { ... o
 const ITEMS = `query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) {
   pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt
   content { ... on DraftIssue { id title body } ... on Issue { title body url } }
-  ${["Status", "Source", "Thread", "Thread order", "Suggested thread", "Short name"].map(FV).join("\n")} } } } } }`;
+  ${["Status", "Source", "Thread", "Thread order", "Suggested thread", "Short name", "Summary", "Year"].map(FV).join("\n")} } } } } }`;
 const SEL = `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input:
   {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }`;
 const TXT = `mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input:
@@ -151,9 +151,10 @@ function item(n) {
   let sugg = null; try { sugg = JSON.parse(v("Suggestedthread").text || "null"); } catch (e) {}
   const t = c.title || "", src = v("Source").text || "";
   const kind = t.startsWith("📚") ? "Seminal" : t.startsWith("📄") ? "Recent classic" : src === "scout" ? "Weekly pick" : "Added by hand";
-  return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
+  const p = RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), own = (v("Year").text || "").trim();
+  return Object.assign(p, { ownYear: own, textYear: p.year, year: own || p.year, id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
     status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg,
-    short: (v("Shortname").text || "").trim() });
+    short: (v("Shortname").text || "").trim(), summary: (v("Summary").text || "").trim() });
 }
 
 async function load() {
@@ -164,7 +165,7 @@ async function load() {
       const p = (await gql(FIND)).viewer.projectsV2.nodes.find(n => n.title === BOARD);
       if (!p) throw new Error(`No board named "${BOARD}" for this token.`);
       const f = Object.fromEntries(p.fields.nodes.filter(x => x && x.name).map(x => [x.name, x]));
-      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"], ["Short name", "TEXT"]])
+      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"], ["Short name", "TEXT"], ["Summary", "TEXT"], ["Year", "TEXT"]])
         if (!f[n]) f[n] = (await gql(NEWFIELD, { p: p.id, n, d })).createProjectV2Field.projectV2Field;
       P = { id: p.id, f, opt: Object.fromEntries(f.Status.options.map(o => [o.name, o.id])) };
     }
@@ -192,16 +193,10 @@ const setStatus = (it, s) => { it.status = s; return guard(gql(SEL, { p: P.id, i
 // Card text with its [PDF](...) link set to url (added on a line of its own if missing).
 const withPdf = (body, url) => /\[pdf\]\([^)]*\)/i.test(body) ? body.replace(/\[pdf\]\([^)]*\)/i, `[PDF](${url})`)
   : body.replace(/\s*$/, "") + `\n\n[PDF](${url})`;
-const setBody = (it, b) => { const t = it.title; Object.assign(it, RD.parse(t, b), { body: b, title: t });
+const setBody = (it, b) => { const t = it.title; const y = it.year; Object.assign(it, RD.parse(t, b), { body: b, title: t, year: y });
   return guard(gql(BODY, { d: it.draft, b })); };
-function editShort(it) {
-  const cur = it.short === "-" ? "" : it.short, v = prompt(`Short name for the thread chain (e.g. SIFT, ViT).\nLeave empty for none.\n\n${it.title}`, cur);
-  if (v === null || v.trim() === cur) return;
-  const old = it.short; it.short = v.trim() || "-";
-  guard(gql(TXT, { p: P.id, i: it.id, f: P.f["Short name"].id, v: it.short })); render();
-  toast("Short name " + (v.trim() ? "set" : "cleared"), () => { it.short = old;
-    guard(old ? gql(TXT, { p: P.id, i: it.id, f: P.f["Short name"].id, v: old }) : gql(CLEAR, { p: P.id, i: it.id, f: P.f["Short name"].id })); render(); });
-}
+const setText = (it, key, field, v) => { it[key] = v;
+  return guard(v ? gql(TXT, { p: P.id, i: it.id, f: P.f[field].id, v }) : gql(CLEAR, { p: P.id, i: it.id, f: P.f[field].id })); };
 function editPdf(it) {
   const url = (prompt("PDF link for " + it.title, it.pdf) || "").trim();
   if (!url || url === it.pdf) return;
@@ -209,6 +204,7 @@ function editPdf(it) {
   const old = it.body; setBody(it, withPdf(old, url)); render();
   toast("PDF link changed", () => { setBody(it, old); render(); });
 }
+const setClear = (it, field) => guard(gql(CLEAR, { p: P.id, i: it.id, f: P.f[field].id }));
 const setSugg = (it, o) => { it.sugg = o; return guard(gql(TXT, { p: P.id, i: it.id, f: P.f["Suggested thread"].id, v: JSON.stringify(o) })); };
 function setThread(it, name, order) {
   it.thread = name || ""; it.order = name ? order : null;
@@ -221,6 +217,9 @@ function toast(msg, undo) {
   $("#toast").style.display = "flex"; clearTimeout(toastT); toastT = setTimeout(() => $("#toast").style.display = "none", 6000);
 }
 $("#undo").onclick = () => { $("#toast").style.display = "none"; if (undoFn) { undoFn(); undoFn = null; render(); } };
+// Year field: overrides the year in the card text; empty = use the text's.
+const setYear = (it, v) => { it.year = v || it.textYear; return setText(it, "ownYear", "Year", v); };
+let lastId = null;   // paper last edited: the Threads tab reopens on it
 
 function move(it, to, msg) {
   const from = it.status; setStatus(it, to); render();
@@ -234,70 +233,83 @@ function drop(it, msg) {
 // ---- threads
 const threads = () => RD.group(items.filter(i => i.status === ST.Read || i.status === ST.Reading));
 const names = () => threads().map(t => t.name);
-function orderAt(name, k) {   // order value for slot k (0 = first) in thread `name`
-  const ps = (threads().find(t => t.name === name) || { papers: [] }).papers.map(p => p.order ?? 0);
+const NONE = "", NEW = "+new";   // values of the box's Thread menu
+const others = (it, name) => (threads().find(t => t.name === name) || { papers: [] }).papers.filter(p => p !== it);
+function orderAt(it, name, k) {   // order value for slot k (0 = first) in thread `name`
+  const ps = others(it, name).map(p => p.order ?? 0);
   if (!ps.length) return 1;
   if (k <= 0) return ps[0] - 1;
   if (k >= ps.length) return ps[ps.length - 1] + 1;
   return (ps[k - 1] + ps[k]) / 2;
 }
-function file(it, name, k) {
-  const prev = [it.thread, it.order]; setThread(it, name, orderAt(name, k)); closeSheet(); render();
-  toast("Added to " + name, () => setThread(it, prev[0], prev[1]));
-}
-function suggestedSlot(it, name) {
-  const s = it.sugg || {}, ps = (threads().find(t => t.name === name) || { papers: [] }).papers;
+function slotOf(it, name) {       // where the paper is, else where it was suggested, else by year
+  const s = it.sugg || {}, ps = others(it, name);
+  if (it.thread === name) return ps.filter(p => (p.order ?? 0) <= (it.order ?? 0)).length;
   if (s.thread === name && s.after != null) { const i = ps.findIndex(p => p.title === s.after); if (i >= 0 || s.after === "") return i + 1; }
   return ps.filter(p => (+p.year || 0) <= (+it.year || 9999)).length;
 }
-function newThread(it) {
-  const name = (prompt("Name of the new thread", "") || "").trim(); if (!name) return;
-  if (names().includes(name)) return openSheet(it, name);
-  file(it, name, 0);
+const suggested = it => !it.thread && it.sugg && it.sugg.thread && names().includes(it.sugg.thread) ? it.sugg.thread : "";
+
+// The one button of a paper: its thread, a suggested thread ("Optical flow?"), or "Add to a thread".
+function threadBtn(it) {
+  const s = suggested(it);
+  return `<button class="rd-btn sm ed-th" data-act="edit" data-id="${it.id}" title="Edit thread, short name and summary"><i class="fa fa-code-fork"></i>
+    <span>${it.thread ? esc(it.thread) : s ? esc(s) + "?" : "Add to a thread"}</span></button>`;
 }
-function closeSheet() { $("#sheet").innerHTML = ""; }
-function openSheet(it, name) {
-  const ts = threads();
-  let html = `<div class="ed-sheet-bg" data-close></div><div class="ed-sheet"><div style="display:flex;justify-content:space-between;align-items:center">
-    <b style="font-family:'PT Sans',sans-serif">${name ? "Where in " + esc(name) + "?" : "Add to a thread"}</b>
-    <button class="rd-btn" data-close aria-label="Close"><i class="fa fa-times"></i></button></div>
-    <div class="rd-meta" style="margin-bottom:.6rem">${esc(it.title)}</div>`;
-  if (!name) {
-    html += ts.map(t => `<button class="th-row" data-pick="${esc(t.name)}"><span class="nm">${esc(t.name)}</span>
-      <span class="strip">${RD.spread(t.papers.map(p => +p.year || 2025), 1955, 2025).map(x => `<i style="left:${x.toFixed(1)}%"></i>`).join("")}</span></button>`).join("")
-      + `<div class="rd-links"><button class="rd-btn" data-new><i class="fa fa-plus"></i> New thread</button></div>`;
-  } else {
-    const ps = (ts.find(t => t.name === name) || { papers: [] }).papers.filter(p => p.id !== it.id), sug = suggestedSlot(it, name);
-    const gap = k => `<button class="ed-gap ${k === sug ? "sug" : ""}" data-slot="${k}"><i class="fa fa-plus-circle"></i>
-      ${k === sug ? "Here (suggested)" : "Here"}</button>`;
-    html += `<div class="th-line" style="padding-left:0">${gap(0)}${ps.map((p, k) => `<div class="th-stop" style="cursor:default"><span class="dot"></span>
-      <span>${esc(p.title)} <span style="color:#9a9a9a">${esc(p.year)}</span></span></div>${gap(k + 1)}`).join("")}</div>
-      <div class="rd-links"><button class="rd-btn" data-back><i class="fa fa-angle-left"></i> Other thread</button></div>`;
-  }
-  $("#sheet").innerHTML = html + "</div>";
-  $("#sheet").onclick = e => {
-    const b = e.target.closest("[data-close],[data-pick],[data-new],[data-slot],[data-back]"); if (!b) return;
-    if (b.dataset.close !== undefined) closeSheet();
-    else if (b.dataset.pick) openSheet(it, b.dataset.pick);
-    else if (b.dataset.new !== undefined) newThread(it);
-    else if (b.dataset.back !== undefined) openSheet(it);
-    else file(it, name, +b.dataset.slot);
+
+function closeBox() { $("#sheet").innerHTML = ""; document.removeEventListener("keydown", escBox); }
+function escBox(e) { if (e.key === "Escape") closeBox(); }
+function openBox(it) {
+  const sug = suggested(it), start = it.thread || sug, clean = v => v === "-" ? "" : v || "";
+  const opt = (v, label, on) => `<option value="${esc(v)}" ${on ? "selected" : ""}>${esc(label)}</option>`;
+  $("#sheet").innerHTML = `<div class="ed-sheet-bg" data-close></div><form class="ed-box" role="dialog" aria-label="Edit thread details">
+    <div class="ed-box-t">${esc(it.title)}</div>
+    <label>Thread<select name="thread">${opt(NONE, "Not in a thread", !start)}
+      ${names().map(n => opt(n, n + (n === sug ? " (suggested)" : ""), n === start)).join("")}${opt(NEW, "New thread…")}</select></label>
+    ${sug && it.sugg.why ? `<div class="ed-why">Suggested because: ${esc(it.sugg.why)}</div>` : ""}
+    <label data-for="new">Name of the new thread<input name="newname" maxlength="60"></label>
+    <label data-for="pos">Position<select name="pos"></select></label>
+    <label>Year<input name="year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Four digits, e.g. 1981" value="${esc(it.year)}"></label>
+    <label>Short name<input name="short" maxlength="24" value="${esc(clean(it.short))}" placeholder="${RD.label(Object.assign({}, it, { short: "" }))}"></label>
+    <label>One-line summary<textarea name="summary" rows="3" maxlength="240">${esc(clean(it.summary))}</textarea></label>
+    ${it.draft ? `<label>PDF link<input name="pdf" type="url" value="${esc(it.pdf)}"></label>` : ""}
+    <div class="ed-box-b"><button type="button" class="rd-btn" data-close>Cancel</button><button class="rd-btn main">Save</button></div></form>`;
+  const f = $("#sheet form"), el = f.elements;
+  const sync = () => {
+    const name = el.thread.value, isNew = name === NEW, ps = name && !isNew ? others(it, name) : [];
+    f.querySelector('[data-for="new"]').hidden = !isNew; el.newname.required = isNew;
+    f.querySelector('[data-for="pos"]').hidden = !ps.length;
+    const at = slotOf(it, name);
+    el.pos.innerHTML = opt("0", "First", at === 0) + ps.map((p, k) => opt(String(k + 1), "After " + p.title, at === k + 1)).join("");
   };
-}
-function threadBox(it) {
-  if (it.thread) return `<div class="ed-in"><i class="fa fa-code-fork"></i> ${esc(it.thread)}${it.sugg && it.sugg.auto && it.sugg.thread === it.thread ? ' <span style="color:#9a9a9a">(auto)</span>' : ""} ·
-    <a href="#" data-act="change" data-id="${it.id}">change</a> · <a href="#" data-act="unthread" data-id="${it.id}">remove</a> ·
-    <a href="#" data-act="short" data-id="${it.id}">shown as “${RD.label(it)}”</a>${it.draft ? ` · <a href="#" data-act="pdf" data-id="${it.id}">PDF link</a>` : ""}</div>`;
-  const s = it.sugg || {};
-  if (s.skip) return `<div class="ed-in" style="color:#9a9a9a">Not in a thread · <a href="#" data-act="change" data-id="${it.id}">add</a></div>`;
-  if (s.thread && names().includes(s.thread)) return `<div class="ed-sugg"><i class="fa fa-code-fork" style="color:var(--blue)"></i>
-    Suggested: <b>${esc(s.thread)}${s.after ? ", after " + esc(s.after) : ""}</b>${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}
-    <div class="rd-links"><button class="rd-btn" data-act="accept" data-id="${it.id}"><i class="fa fa-check"></i> Add</button>
-    <button class="rd-btn" data-act="change" data-id="${it.id}">Change</button></div></div>`;
-  return `<div class="ed-sugg none">${s.thread === "" ? "No thread fits well." + (s.why ? ` <span class="why">${esc(s.why)}</span>` : "") : "No suggestion yet."}
-    <div class="rd-links"><button class="rd-btn" data-act="new" data-id="${it.id}"><i class="fa fa-plus"></i> New thread</button>
-    <button class="rd-btn" data-act="change" data-id="${it.id}">Pick one</button>
-    <button class="rd-btn" data-act="skip" data-id="${it.id}">Skip</button></div></div>`;
+  sync(); el.thread.onchange = () => { sync(); if (el.thread.value === NEW) el.newname.focus(); };
+  $("#sheet").onclick = e => { if (e.target.closest("[data-close]")) closeBox(); };
+  document.addEventListener("keydown", escBox);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const name = el.thread.value === NEW ? el.newname.value.trim() : el.thread.value;
+    if (el.thread.value === NEW && !name) return el.newname.focus();
+    const slot = el.thread.value === NEW ? slotOf(it, name) : +el.pos.value || 0, undo = [];
+    if (!name && (it.thread || sug)) {            // taken out or declined: don't suggest it again
+      const sugg = it.sugg; setSugg(it, { skip: true });
+      undo.push(() => sugg ? setSugg(it, sugg) : (it.sugg = null, setClear(it, "Suggested thread")));
+    }
+    if (name !== it.thread || name && slot !== slotOf(it, name)) {
+      const prev = [it.thread, it.order];
+      setThread(it, name, name ? orderAt(it, name, slot) : null); undo.push(() => setThread(it, prev[0], prev[1]));
+    }
+    for (const [key, field] of [["short", "Short name"], ["summary", "Summary"]]) {
+      const v = el[key].value.replace(/\s+/g, " ").trim(), old = it[key];
+      if (v === clean(old)) continue;
+      setText(it, key, field, v || "-"); undo.push(() => setText(it, key, field, old));   // "-": the scout leaves it empty
+    }
+    const y = el.year.value.trim();
+    if (y !== it.year) { const old = it.ownYear; setYear(it, y === it.textYear ? "" : y); undo.push(() => setYear(it, old)); }
+    const url = el.pdf ? el.pdf.value.trim() : "";
+    if (url && url !== it.pdf) { const old = it.body; setBody(it, withPdf(old, url)); undo.push(() => setBody(it, old)); }
+    closeBox(); lastId = it.id; render();
+    if (undo.length) toast("Saved", () => undo.forEach(u => u()));
+  };
 }
 
 // ---- views
@@ -327,32 +339,23 @@ function render() {
       ${p.draft ? btn("pdf", p.id, '<i class="fa fa-link"></i> PDF link') : ""}</div>`);
   } else if (tab === "Library") {
     RD.read(m, reading.map(p => Object.assign({}, p, { now: true })).concat(of(ST.Read).sort((a, b) => b.updated.localeCompare(a.updated))),
-      threadBox);
+      threadBtn);
   } else {
-    RD.threads(m, threads(), { onRemove: (t, k) => unthread(t.papers[k]) });
+    RD.threads(m, threads(), { show: lastId, extra: p => `<button class="rd-btn" data-act="edit" data-id="${p.id}"><i class="fa fa-pencil"></i> Edit</button>` });
   }
-}
-function unthread(it) {
-  const prev = [it.thread, it.order]; setThread(it, "", null); render();
-  toast("Removed from " + prev[0], () => setThread(it, prev[0], prev[1]));
 }
 $("#main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return; e.preventDefault();
   const it = items.find(i => i.id === b.dataset.id); if (!it) return;
   const a = b.dataset.act;
   if (a === "pdf") return editPdf(it);
-  if (a === "short") return editShort(it);
+  if (a === "edit") return openBox(it);
   if (a === "want") move(it, ST.Queue, "Moved to Queue");
   else if (a === "skip-paper") drop(it, "Skipped (counts as a no)");
   else if (a === "start") move(it, ST.Reading, "Moved to Reading now");
   else if (a === "drop") drop(it, "Removed from Queue");
   else if (a === "done") move(it, ST.Read, "Moved to Library");
   else if (a === "back") move(it, ST.Queue, "Back in Queue");
-  else if (a === "accept") file(it, it.sugg.thread, suggestedSlot(it, it.sugg.thread));
-  else if (a === "change") openSheet(it);
-  else if (a === "new") newThread(it);
-  else if (a === "unthread") unthread(it);
-  else if (a === "skip") { const prev = it.sugg; setSugg(it, { skip: true }); render(); toast("Left out of threads", () => setSugg(it, prev)); }
 });
 load();
 </script>
