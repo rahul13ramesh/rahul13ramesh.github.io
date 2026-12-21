@@ -133,7 +133,7 @@ const FV = n => `${n.replace(/\W/g, "")}: fieldValueByName(name: "${n}") { ... o
 const ITEMS = `query($id: ID!, $after: String) { node(id: $id) { ... on ProjectV2 { items(first: 100, after: $after) {
   pageInfo { hasNextPage endCursor } nodes { id isArchived updatedAt
   content { ... on DraftIssue { id title body } ... on Issue { title body url } }
-  ${["Status", "Source", "Thread", "Thread order", "Suggested thread", "Short name", "Summary"].map(FV).join("\n")} } } } } }`;
+  ${["Status", "Source", "Thread", "Thread order", "Suggested thread", "Short name", "Summary", "Year"].map(FV).join("\n")} } } } } }`;
 const SEL = `mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(input:
   {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) { projectV2Item { id } } }`;
 const TXT = `mutation($p: ID!, $i: ID!, $f: ID!, $v: String!) { updateProjectV2ItemFieldValue(input:
@@ -151,7 +151,8 @@ function item(n) {
   let sugg = null; try { sugg = JSON.parse(v("Suggestedthread").text || "null"); } catch (e) {}
   const t = c.title || "", src = v("Source").text || "";
   const kind = t.startsWith("📚") ? "Seminal" : t.startsWith("📄") ? "Recent classic" : src === "scout" ? "Weekly pick" : "Added by hand";
-  return Object.assign(RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), { id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
+  const p = RD.parse(t, c.body || (c.url ? `[link](${c.url})` : "")), own = (v("Year").text || "").trim();
+  return Object.assign(p, { ownYear: own, textYear: p.year, year: own || p.year, id: n.id, draft: c.url ? "" : (c.id || ""), body: c.body || "", kind, updated: n.updatedAt,
     status: v("Status").name || "Inbox", thread: v("Thread").text || "", order: v("Threadorder").number, sugg,
     short: (v("Shortname").text || "").trim(), summary: (v("Summary").text || "").trim() });
 }
@@ -164,7 +165,7 @@ async function load() {
       const p = (await gql(FIND)).viewer.projectsV2.nodes.find(n => n.title === BOARD);
       if (!p) throw new Error(`No board named "${BOARD}" for this token.`);
       const f = Object.fromEntries(p.fields.nodes.filter(x => x && x.name).map(x => [x.name, x]));
-      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"], ["Short name", "TEXT"], ["Summary", "TEXT"]])
+      for (const [n, d] of [["Thread", "TEXT"], ["Thread order", "NUMBER"], ["Suggested thread", "TEXT"], ["Short name", "TEXT"], ["Summary", "TEXT"], ["Year", "TEXT"]])
         if (!f[n]) f[n] = (await gql(NEWFIELD, { p: p.id, n, d })).createProjectV2Field.projectV2Field;
       P = { id: p.id, f, opt: Object.fromEntries(f.Status.options.map(o => [o.name, o.id])) };
     }
@@ -192,7 +193,7 @@ const setStatus = (it, s) => { it.status = s; return guard(gql(SEL, { p: P.id, i
 // Card text with its [PDF](...) link set to url (added on a line of its own if missing).
 const withPdf = (body, url) => /\[pdf\]\([^)]*\)/i.test(body) ? body.replace(/\[pdf\]\([^)]*\)/i, `[PDF](${url})`)
   : body.replace(/\s*$/, "") + `\n\n[PDF](${url})`;
-const setBody = (it, b) => { const t = it.title; Object.assign(it, RD.parse(t, b), { body: b, title: t });
+const setBody = (it, b) => { const t = it.title; const y = it.year; Object.assign(it, RD.parse(t, b), { body: b, title: t, year: y });
   return guard(gql(BODY, { d: it.draft, b })); };
 const setText = (it, key, field, v) => { it[key] = v;
   return guard(v ? gql(TXT, { p: P.id, i: it.id, f: P.f[field].id, v }) : gql(CLEAR, { p: P.id, i: it.id, f: P.f[field].id })); };
@@ -216,6 +217,8 @@ function toast(msg, undo) {
   $("#toast").style.display = "flex"; clearTimeout(toastT); toastT = setTimeout(() => $("#toast").style.display = "none", 6000);
 }
 $("#undo").onclick = () => { $("#toast").style.display = "none"; if (undoFn) { undoFn(); undoFn = null; render(); } };
+// Year field: overrides the year in the card text; empty = use the text's.
+const setYear = (it, v) => { it.year = v || it.textYear; return setText(it, "ownYear", "Year", v); };
 let lastId = null;   // paper last edited: the Threads tab reopens on it
 
 function move(it, to, msg) {
@@ -266,6 +269,7 @@ function openBox(it) {
     ${sug && it.sugg.why ? `<div class="ed-why">Suggested because: ${esc(it.sugg.why)}</div>` : ""}
     <label data-for="new">Name of the new thread<input name="newname" maxlength="60"></label>
     <label data-for="pos">Position<select name="pos"></select></label>
+    <label>Year<input name="year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Four digits, e.g. 1981" value="${esc(it.year)}"></label>
     <label>Short name<input name="short" maxlength="24" value="${esc(clean(it.short))}" placeholder="${RD.label(Object.assign({}, it, { short: "" }))}"></label>
     <label>One-line summary<textarea name="summary" rows="3" maxlength="240">${esc(clean(it.summary))}</textarea></label>
     ${it.draft ? `<label>PDF link<input name="pdf" type="url" value="${esc(it.pdf)}"></label>` : ""}
@@ -299,6 +303,8 @@ function openBox(it) {
       if (v === clean(old)) continue;
       setText(it, key, field, v || "-"); undo.push(() => setText(it, key, field, old));   // "-": the scout leaves it empty
     }
+    const y = el.year.value.trim();
+    if (y !== it.year) { const old = it.ownYear; setYear(it, y === it.textYear ? "" : y); undo.push(() => setYear(it, old)); }
     const url = el.pdf ? el.pdf.value.trim() : "";
     if (url && url !== it.pdf) { const old = it.body; setBody(it, withPdf(old, url)); undo.push(() => setBody(it, old)); }
     closeBox(); lastId = it.id; render();
